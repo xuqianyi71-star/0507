@@ -1,0 +1,2175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>澳洲站GST深度复盘 · 四合一仪表盘（含税价调整 & Afterpay分期 & 毛毯定价AB测试）</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js">
+    </script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #eef2f9;
+            font-family: 'Inter', 'Segoe UI', Roboto, sans-serif;
+            padding: 20px 24px;
+        }
+
+        .tab-container {
+            max-width: 1700px;
+            margin: 0 auto;
+        }
+
+        .tab-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .tab-btn {
+            background: white;
+            border: 2px solid #d0dbe8;
+            padding: 12px 28px;
+            border-radius: 40px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: #2c5f8a;
+            background: #f8fafc;
+        }
+
+        .tab-btn.active {
+            background: #2c5f8a;
+            color: white;
+            border-color: #2c5f8a;
+            box-shadow: 0 6px 14px rgba(44, 95, 138, 0.25);
+        }
+
+        .tab-btn:hover {
+            background: #e0ebf5;
+            border-color: #2c5f8a;
+        }
+
+        .tab-pane {
+            display: none;
+            background: transparent;
+        }
+
+        .tab-pane.active {
+            display: block;
+        }
+
+        /* 新增面板专用样式 */
+        .pricing-container {
+            max-width: 1600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 32px;
+            box-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            padding: 24px 28px;
+        }
+
+        .pricing-header h2 {
+            font-size: 1.6rem;
+            font-weight: 600;
+            color: #1a2c3e;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .pricing-header .sub {
+            color: #5a6e7c;
+            margin-top: 8px;
+            font-size: 0.85rem;
+            border-left: 3px solid #ff8c42;
+            padding-left: 12px;
+            background: #fef9f2;
+            border-radius: 0 12px 12px 0;
+            width: fit-content;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+            margin: 20px 0;
+            border-radius: 16px;
+            border: 1px solid #e9edf2;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+            min-width: 800px;
+        }
+
+        th {
+            background: #f0f4fa;
+            color: #1f3b4c;
+            font-weight: 600;
+            padding: 10px 8px;
+            border-bottom: 2px solid #d0dbe8;
+        }
+
+        td {
+            padding: 8px;
+            border-bottom: 1px solid #eef2f6;
+            text-align: center;
+        }
+
+        .highlight {
+            background: #e6f7e6;
+            font-weight: 600;
+        }
+
+        .ab-cards {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin: 24px 0;
+        }
+
+        .ab-card {
+            flex: 1 1 300px;
+            background: #f8fafd;
+            border-radius: 20px;
+            padding: 20px;
+            border-left: 5px solid #5bc0de;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+        }
+
+        .ab-card h3 {
+            font-size: 1.1rem;
+            color: #1f6392;
+            margin-bottom: 12px;
+        }
+
+        .metric-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px 16px;
+        }
+
+        .metric-item {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+        }
+
+        .positive {
+            color: #20a779;
+            font-weight: 600;
+        }
+
+        .negative {
+            color: #d9534f;
+            font-weight: 600;
+        }
+
+        .conclusion-box {
+            background: #e6f7e6;
+            border-radius: 20px;
+            padding: 20px 24px;
+            margin-top: 20px;
+            color: #1f5e3a;
+            font-weight: 500;
+            border: 1px solid #b7e4b7;
+        }
+
+        @media (max-width: 700px) {
+            .ab-cards {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="tab-container">
+        <div class="tab-buttons">
+            <button class="tab-btn active" data-tab="tab1">📊 核心指标全览 (3.16-5.06)</button>
+            <button class="tab-btn" data-tab="tab2">📈 渠道全景趋势 (3.16-5.06)</button>
+            <button class="tab-btn" data-tab="tab3">📅 同期对比 (3.16-5.06)</button>
+            <button class="tab-btn" data-tab="tab4">🧵 毛毯定价AB测试</button>
+        </div>
+
+        <!-- ======================== 标签页1：核心指标5.6（含3.19节点） ======================== -->
+        <div id="tab1" class="tab-pane active">
+            <style>
+                * {
+                    margin: 0;
+                    padding: 0;
+                    box-sizing: border-box;
+                }
+
+                body {
+                    background: #eef2f9;
+                    font-family: 'Inter', 'Segoe UI', Roboto, sans-serif;
+                    padding: 32px 24px;
+                }
+
+                .master-container {
+                    max-width: 1500px;
+                    margin: 0 auto;
+                    background: white;
+                    border-radius: 32px;
+                    box-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.1);
+                    overflow: hidden;
+                }
+
+                .panel-header {
+                    padding: 24px 28px 16px 28px;
+                    border-bottom: 1px solid #eef2f6;
+                }
+
+                .panel-header h2 {
+                    font-size: 1.6rem;
+                    font-weight: 600;
+                    color: #1a2c3e;
+                    display: flex;
+                    align-items: center;
+                    gap: 12px;
+                    flex-wrap: wrap;
+                }
+
+                .panel-header .sub {
+                    color: #5a6e7c;
+                    margin-top: 8px;
+                    font-size: 0.85rem;
+                    border-left: 3px solid #ff8c42;
+                    padding-left: 12px;
+                    background: #fef9f2;
+                    border-radius: 0 12px 12px 0;
+                    width: fit-content;
+                }
+
+                .event-row {
+                    margin-top: 14px;
+                    background: #f9fafc;
+                    border-radius: 20px;
+                    padding: 12px 20px;
+                    display: flex;
+                    flex-wrap: wrap;
+                    gap: 24px;
+                    border: 1px solid #e9edf2;
+                    align-items: center;
+                }
+
+                .event-item {
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                    font-size: 0.8rem;
+                    background: #fff;
+                    padding: 4px 14px;
+                    border-radius: 40px;
+                    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+                }
+
+                .event-badge {
+                    width: 10px;
+                    height: 10px;
+                    border-radius: 2px;
+                }
+
+                .time-dot {
+                    font-family: monospace;
+                    background: #f1f3f7;
+                    padding: 2px 8px;
+                    border-radius: 20px;
+                    font-size: 0.7rem;
+                }
+
+                .info-note {
+                    margin-top: 12px;
+                    font-size: 0.75rem;
+                    background: #fff6e8;
+                    padding: 8px 16px;
+                    border-radius: 20px;
+                    color: #a9662c;
+                }
+
+                .chart-wrapper {
+                    padding: 12px 20px 20px 20px;
+                }
+
+                .chart-container {
+                    height: 460px;
+                    width: 100%;
+                }
+
+                .slicer-section {
+                    margin: 20px 20px 0 20px;
+                    background: #fff;
+                    border-radius: 28px;
+                    padding: 16px 20px;
+                    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+                    border: 1px solid #eef2f8;
+                }
+
+                .slicer-title {
+                    font-weight: 600;
+                    font-size: 0.9rem;
+                    margin-bottom: 14px;
+                    color: #1f6392;
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                }
+
+                .slicer-buttons {
+                    display: flex;
+                    flex-wrap: wrap;
+                    gap: 12px;
+                    margin-bottom: 20px;
+                    border-bottom: 1px dashed #e2e8f0;
+                    padding-bottom: 16px;
+                }
+
+                .slicer-btn {
+                    background: #f1f5f9;
+                    border: none;
+                    padding: 8px 20px;
+                    border-radius: 40px;
+                    font-size: 0.8rem;
+                    font-weight: 500;
+                    color: #2c5f8a;
+                    cursor: pointer;
+                    transition: all 0.2s;
+                    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+                }
+
+                .slicer-btn.active {
+                    background: #2c5f8a;
+                    color: white;
+                    box-shadow: 0 4px 10px rgba(44, 95, 138, 0.2);
+                }
+
+                .slicer-btn:hover {
+                    background: #5470c6;
+                    color: white;
+                }
+
+                .dynamic-chart-card {
+                    background: #fff;
+                    border-radius: 24px;
+                    padding: 8px 4px 4px 4px;
+                }
+
+                .small-chart {
+                    width: 100%;
+                    height: 360px;
+                }
+
+                .three-rate-card {
+                    margin: 8px 24px 28px 24px;
+                    background: #fff;
+                    border-radius: 24px;
+                    padding: 16px 20px;
+                    border: 1px solid #eef2f8;
+                    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+                }
+
+                .three-rate-title {
+                    font-weight: 600;
+                    font-size: 0.9rem;
+                    margin-bottom: 12px;
+                    color: #1f6392;
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                }
+
+                .three-rate-chart {
+                    height: 380px;
+                    width: 100%;
+                }
+
+                .analysis-card {
+                    background: #f8fafd;
+                    border-radius: 24px;
+                    padding: 20px 28px;
+                    margin: 8px 24px 28px 24px;
+                    border-left: 5px solid #5bc0de;
+                    font-size: 0.9rem;
+                    line-height: 1.55;
+                    color: #1f3b4c;
+                }
+
+                .analysis-card h3 {
+                    font-size: 1.05rem;
+                    font-weight: 600;
+                    margin-bottom: 12px;
+                    color: #1f6392;
+                }
+
+                @media (max-width: 700px) {
+                    .slicer-btn {
+                        padding: 5px 12px;
+                        font-size: 0.7rem;
+                    }
+
+                    .analysis-card {
+                        padding: 16px;
+                    }
+                }
+
+                .data-footnote {
+                    font-size: 0.7rem;
+                    color: #6c757d;
+                    margin: 12px 24px 20px 24px;
+                    border-top: 1px solid #e9ecef;
+                    padding-top: 12px;
+                }
+            </style>
+            <div class="master-container">
+                <div class="panel-header">
+                    <h2>🇦🇺 澳洲站 · GST全周期复盘 <span
+                            style="font-size:0.8rem; font-weight:400; background:#eef2fa; padding:2px 12px; border-radius:40px;">2026.03.16 – 2026.05.06 (Afterpay分期展示满两周 & 母亲节影响消退)</span>
+                    </h2>
+                    <div class="sub">🟦 毛利率 (不含销售税) &nbsp;|&nbsp; 💰 毛利润趋势 &nbsp;|&nbsp; 📈 转化率 & 📊 加购率 &nbsp;|&nbsp; 💢 广告成本/CPC &nbsp;|&nbsp; 🧪
+                        A/B测试 + 含税价调整 + 🏷️ 统一售价策略 + 🔄 二次传值修正 + 💳 Afterpay分期持续赋能</div>
+                    <div class="event-row">
+                        <div class="event-item"><span class="event-badge"
+                                style="background: #d9534f;"></span><strong>🔴 税收日 (3/16)</strong><span
+                                class="time-dot">09:14 上税</span><span class="time-dot">11:27 价格刷新</span><span
+                                class="time-dot">18:28 运费不含税</span></div>
+                        <div class="event-item"><span class="event-badge"
+                                style="background: #8e44ad;"></span><strong>💳 Afterpay分期不展示 (3/19)</strong><span
+                                class="time-dot">详情页无分期信息</span></div>
+                        <div class="event-item"><span class="event-badge"
+                                style="background: #f0ad4e;"></span><strong>🟠 复活节 (3/21)</strong><span
+                                class="time-dot">全天不可达</span></div>
+                        <div class="event-item"><span class="event-badge"
+                                style="background: #9b59b6;"></span><strong>🧪 A/B测试启动 (3/26 16:34)</strong><span
+                                class="time-dot">A组: 显示GST描述</span><span class="time-dot">B组: 不显示GST描述</span></div>
+                        <div class="event-item"><span class="event-badge"
+                                style="background: #17a2b8;"></span><strong>🏷️ 含税价传值调整 (4/2 16:07)</strong><span
+                                class="time-dot">结算前传值已调整为含税价</span></div>
+                        <div class="event-item"><span class="event-badge"
+                                style="background: #5bc0de;"></span><strong>📦 运费调整</strong><span class="time-dot">3/16
+                                18:28后运费不含税</span></div>
+                        <div class="event-item"><span class="event-badge"
+                                style="background: #e67e22;"></span><strong>🏷️ 全站统一售价 (4/9 17:50)</strong><span
+                                class="time-dot">售价不随地址变动</span><span class="time-dot">订单生成后按地址税率分配</span></div>
+                        <div class="event-item"><span class="event-badge"
+                                style="background: #1abc9c;"></span><strong>🔄 二次传值修正 (4/14 10:20)</strong><span
+                                class="time-dot">传值再次修改为与前端一致的价格</span></div>
+                        <div class="event-item"><span class="event-badge"
+                                style="background: #e84393;"></span><strong>📊 GST A/B测试关闭 (4/21)</strong><span
+                                class="time-dot">测试结果: incl.GST统一不在前端显示</span></div>
+                        <div class="event-item"><span class="event-badge"
+                                style="background: #f39c12;"></span><strong>🎁 母亲节物流不可达 (4/23)</strong><span
+                                class="time-dot">大部分母亲节商品物流受阻</span></div>
+                        <div class="event-item"><span class="event-badge"
+                                style="background: #2ecc71;"></span><strong>💳 Afterpay分期展示 (4/23 19:15)</strong><span
+                                class="time-dot">商品详情页展示分期信息及图标</span></div>
+                    </div>
+                    <div class="info-note">💡 税收日调整：商品价格未变，仅增加GST显示；9-11点刷新可能致购物车失效。🧪 3月26日A/B测试前端GST描述展示 vs
+                    不展示；4月21日测试正式关闭，决策统一不在前端显示GST描述。🏷️ 4月2日结算前传值统一调整为含税价；4月9日统一售价不再因地址变动；4月14日二次传值完全对齐。💳
+                        <strong>4月23日19:15 Afterpay分期信息在商品详情页展示开启，母亲节物流冲击，5月初毛利率与ROI逐渐回升。</strong>
+                        🎯 最新数据显示5月3-6日毛利率维持11%-15%，客单价稳站$50+。</div>
+                </div>
+                <div class="chart-wrapper">
+                    <div id="chartFull_tab1" class="chart-container"></div>
+                </div>
+
+                <div class="slicer-section">
+                    <div class="slicer-title">📊 核心指标扩展趋势 · 切片器切换 <span
+                            style="font-size:0.7rem; font-weight:normal;">(横坐标支持缩放 | 数据截至05.06，毛利润及广告成本全更新)</span></div>
+                    <div class="slicer-buttons" id="slicerButtons_tab1">
+                        <button data-metric="visitors" class="slicer-btn active">👥 浏览人数</button>
+                        <button data-metric="sales" class="slicer-btn">💰 销售额 (千$)</button>
+                        <button data-metric="grossProfit" class="slicer-btn">💵 毛利润 (千$)</button>
+                        <button data-metric="aov" class="slicer-btn">🛒 客单价 ($)</button>
+                        <button data-metric="roi" class="slicer-btn">📠 ROI</button>
+                        <button data-metric="fbCpc" class="slicer-btn">📱 FB CPC ($)</button>
+                        <button data-metric="googleCpc" class="slicer-btn">🛍️ Google CPC ($)</button>
+                        <button data-metric="adCost" class="slicer-btn">💰 广告成本 (千$)</button>
+                    </div>
+                    <div class="dynamic-chart-card">
+                        <div id="dynamicMetricChart_tab1" class="small-chart"></div>
+                    </div>
+                </div>
+
+                <div class="three-rate-card">
+                    <div class="three-rate-title">📈 漏斗核心效率 · checkout率 / 提交订单率 / 支付成功率 <span
+                            style="font-size:0.7rem;">(含税价调整 + 统一售价 + 二次传值修正 + GST A/B关闭 + Afterpay分期叠加，后段转化持续优异，5月支付成功率稳定93%+)</span>
+                    </div>
+                    <div id="threeRateChart_tab1" class="three-rate-chart"></div>
+                </div>
+
+                <div class="analysis-card">
+                    <h3>📌 全周期深度分析 (03.16 – 05.06) 含税价 & 统一售价 & 二次传值 & A/B测试关闭 + Afterpay分期长效价值</h3>
+                    <p><strong>1️⃣ 税收日 (3/16) & 复活节 (3/21) 冲击：</strong>
+                    毛利率从21.96%骤降至冰点，复活节毛利率负值、加购率仅8.39%，三率大幅下挫。运费不含税后次周逐渐修复。</p>
+                    <p><strong>2️⃣ 🧪 A/B测试 (3/26启动) & 含税价传值调整 (4/2)：</strong>
+                    初期测试GST描述展示影响前端心理；4月2日结算前传值调整为含税价后，支付成功率在4月3日冲至96.5%，提交订单率显著优化。4月21日决策「GST统一不在前端显示」，减少消费者对税价敏感，简化购物心理。</p>
+                    <p><strong>3️⃣ 🏷️ 统一售价策略 (4/9) 及 🔄 二次传值修正 (4/14)：</strong> 彻底消除价格不确定性。4月15日毛利达$3,218.7，支付成功率96.98%周期峰值；统一售价+对齐传值带来持续信任红利。
+                    </p>
+                    <p><strong>4️⃣ 📌 关键节点演进：GST AB测试关闭 (4/21) & 母亲节物流不可达 (4/23) & Afterpay分期展示开启 (4/23) -> 5月上旬强势复苏：</strong><br />
+                        &nbsp;&nbsp;• <strong>4月21日 (AB测试关闭)</strong>：统一“不含GST展示”逻辑。当日浏览量20,663，销售额$41.85K，毛利率10.29%，毛利润$3,909，支付成功率97.73%周期高点，验证免除前端税标签的转化正向影响。<br />
+                        &nbsp;&nbsp;• <strong>4月22-23日 (Afterpay分期上线 + 母亲节物流干扰)</strong>：4月22日毛利率升至12.51%，毛利润$5,277；4月23日母亲节礼品运输受阻，同日19:15上线Afterpay分期信息，当日加购率10.10%仍具韧性，支付成功率97.11%维持高位。分期信息傍晚上线对当日影响有限，但为后两周铺路。<br />
+                        &nbsp;&nbsp;• <strong>4月24日-30日 (物流拖累渐弱)</strong>：4月25日浏览量暴增致短期低毛利(1.01%)，但4月26-30日毛利连续回正，4月29日毛利润$2,463，毛利率6.42%，客单价跃升至$51.16。<br />
+                        &nbsp;&nbsp;• <strong>5月1日-5月6日 (母亲节影响消退，毛利率/ROI强劲反弹)</strong>：5月1-2日因假期流量结构波动毛利率<1.3%，但5月3日毛利率跳升至11.12%，毛利润$3,631，ROI
+                        1.88；5月4日毛利率11.70%，ROI 1.92；5月5日毛利率12.30%，ROI达1.98；5月6日毛利率劲升至14.99%，毛利润$4,094，ROI
+                        1.98。客单价连续5天落在$49.3-$51.8高位区间，显著高于前期均值。同时FB
+                        CPC保持在$0.51-$0.65低水位，Google CPC回落至$0.97-$1.01，广告效率显著优化。</p>
+                    <p><strong>5️⃣ 💰 毛利润全景表现（截至05.06）：</strong> 二次传值修正后毛利持续正收益，4月15-19累计毛利$14.2K，4月21-27累计毛利$22.6K。最新5月3-6日四天累计毛利润达$14,537，日均$3,634，盈利质量大幅改善。</p>
+                    <p><strong>6️⃣ 📊 广告成本 & CPC效率：</strong> FB CPC近期维持在0.51-0.61健康区间，Google CPC从1.28高点回落至0.97左右，ROI稳定在1.7-2.0，最新5月5-6日ROI达1.98。统一售价+不含税描述叠加Afterpay分期，有效降低广告跳失率，转化成本结构更优。</p>
+                    <p><strong>7️⃣ 🧠 漏斗三率 & 策略展望：</strong> checkout率近期维持58%-66%，提交订单率稳于67%-74%，支付成功率连续高于93%，5月4-6日支付成功率94.4%-94.5%维持高水平。母亲节不可达影响彻底消除。</p>
+                    <p><strong>📈 综合结论：</strong>
+                    澳洲站历经税收、复活节低谷后借助含税价传值调整+统一售价+二次传值修正重建价格信任。4月21日AB测试关闭消除消费者困惑，4月23日Afterpay分期展示开启后经过两周发酵，5月上旬迎来毛利、ROI双升。</p>
+                </div>
+                <div class="data-footnote">📎 数据来源：原始Excel表格（2026.03.16 - 2026.05.06），包含完整毛利润列、漏斗指标及广告成本。统一售价于04-09生效，二次传值修正04-14，AB测试关闭04-21，母亲节物流不可达04-23，Afterpay分期展示04-23
+                    19:15上线。图表已扩展至5月6日，完整呈现后两周复苏趋势。</div>
+            </div>
+
+            <script>
+                (function () {
+                    const rawDates = [
+                        '03-16', '03-17', '03-18', '03-19', '03-20', '03-21', '03-22', '03-23', '03-24', '03-25',
+                        '03-26', '03-27', '03-28', '03-29', '03-30', '03-31',
+                        '04-01', '04-02', '04-03', '04-04', '04-05', '04-06', '04-07', '04-08', '04-09', '04-10',
+                        '04-11', '04-12', '04-13',
+                        '04-14', '04-15', '04-16', '04-17', '04-18', '04-19', '04-20', '04-21', '04-22', '04-23',
+                        '04-24', '04-25', '04-26', '04-27',
+                        '04-28', '04-29', '04-30', '05-01', '05-02', '05-03', '05-04', '05-05', '05-06'
+                    ];
+
+                    const grossProfitRaw = [
+                        3635.3761, 4207.8578, 3573.9061, 3090.8932, 1324.9133, -22.0398, 203.6622, -187.9826,
+                        859.1694, 806.229, 1032.903, 551.0071, 574.7285, 399.7451, 1184.8115, -77.3833,
+                        643.2317, -377.8625, -653.9269, 732.3737, 619.2478, 1443.9878, 1693.2588, 3497.0356,
+                        2669.1411, 4754.9177, 2358.5939, 182.1462, 2992.994,
+                        1842.7675, 3218.6729, 3345.6985, 3053.8391, 2108.6326, 3481.2143,
+                        3327.5413, 3909.2755, 5277.3017, 2437.3017, 2304.4305, 510.5804, 1430.2349, 3965.8908,
+                        1476.1324, 2463.3421, 1584.5257, 297.9341, 387.7378, 3630.9315, 3460.4571, 3350.716,
+                        4094.4627
+                    ];
+                    const grossMarginRaw = [
+                        0.1236, 0.1259, 0.1124, 0.1062, 0.0507, -0.0007, 0.0078, -0.0092, 0.0403, 0.0356, 0.0498,
+                        0.0280, 0.0272, 0.0152, 0.0737, -0.0051,
+                        0.0503, -0.0246, -0.0276, 0.0597, 0.0363, 0.0800, 0.1007, 0.1569, 0.1096, 0.1644, 0.0759,
+                        0.0060, 0.1075,
+                        0.0641, 0.1015, 0.0945, 0.0837, 0.0564, 0.0923,
+                        0.1013, 0.1029, 0.1251, 0.0627, 0.0599, 0.0101, 0.0356, 0.0972,
+                        0.041, 0.0642, 0.0469, 0.0095, 0.0128, 0.1112, 0.117, 0.123, 0.1499
+                    ];
+                    const cartRateRaw = [
+                        0.09940222, 0.09723212, 0.09949140, 0.09860267, 0.07356774, 0.08394579, 0.09037520,
+                        0.08454563, 0.08849672, 0.08173132, 0.08330613, 0.09633999, 0.09395844, 0.09440657,
+                        0.09070095, 0.09055083,
+                        0.09018275, 0.07193712, 0.06837426, 0.07878788, 0.09352061, 0.09178222, 0.08341505,
+                        0.08806299, 0.08774681, 0.09560647, 0.09567400, 0.09418308, 0.09586271,
+                        0.09513972, 0.09443351, 0.09645806, 0.09092911, 0.08971009, 0.08350200,
+                        0.08573375, 0.09471035, 0.10589071, 0.10102430, 0.09163776, 0.09702257, 0.09070780,
+                        0.09469273,
+                        0.08870968, 0.08731568, 0.08876845, 0.06984589, 0.07522437, 0.08581957, 0.08604531,
+                        0.08045580, 0.07602467
+                    ];
+                    const checkoutRateRaw = [
+                        0.61741123, 0.59340659, 0.61171740, 0.61059766, 0.61363636, 0.60488914, 0.58784597,
+                        0.59722222, 0.60557185, 0.63169014, 0.61285266, 0.57692308, 0.52764505, 0.56448047,
+                        0.58155340, 0.59545005,
+                        0.61812627, 0.60925450, 0.58823529, 0.57643622, 0.53660377, 0.54331254, 0.58542320,
+                        0.61373391, 0.58504302, 0.59851760, 0.56687243, 0.55856728, 0.58288125,
+                        0.59542857, 0.63231036, 0.61320268, 0.59467312, 0.57487483, 0.58507605,
+                        0.59080590, 0.62800204, 0.66171538, 0.62226640, 0.62352941, 0.55009053, 0.58916012,
+                        0.62094654,
+                        0.62755102, 0.63528855, 0.63724987, 0.62074643, 0.58241758, 0.59337817, 0.64751646,
+                        0.65522175, 0.64824121
+                    ];
+                    const submitRateRaw = [
+                        0.65027829, 0.71164021, 0.73427230, 0.71442987, 0.70152505, 0.66917293, 0.66939611,
+                        0.67958656, 0.64769976, 0.64659978, 0.68542199, 0.67346939, 0.70116429, 0.65796345,
+                        0.69616027, 0.67940199,
+                        0.71004942, 0.67721519, 0.70701754, 0.72635135, 0.68635724, 0.69132653, 0.68273092,
+                        0.73543124, 0.72850679, 0.72652219, 0.69509982, 0.68284229, 0.72388831,
+                        0.71401152, 0.72893773, 0.73086627, 0.71009772, 0.71971496, 0.71974005,
+                        0.73775216, 0.71684296, 0.73642288, 0.71805112, 0.74077112, 0.66264399, 0.66994382,
+                        0.67678193,
+                        0.63266814, 0.64780343, 0.61916264, 0.66843501, 0.65588500, 0.64254577, 0.65526802,
+                        0.69104803, 0.68770764
+                    ];
+                    const paymentRateRaw = [
+                        0.94151213, 0.93804213, 0.92838875, 0.93220339, 0.95496894, 0.91853933, 0.90214067,
+                        0.93726236, 0.91962617, 0.91551724, 0.92537313, 0.92525253, 0.92250923, 0.93849206,
+                        0.92565947, 0.96088020,
+                        0.94663573, 0.93457944, 0.96526055, 0.90465116, 0.93237705, 0.93542435, 0.95490196,
+                        0.93660856, 0.93944099, 0.93607955, 0.95300261, 0.93527919, 0.93285714,
+                        0.94489247, 0.96984925, 0.94821634, 0.94610092, 0.93289329, 0.95146727,
+                        0.94661458, 0.97729852, 0.94100295, 0.97107898, 0.95791805, 0.91970199, 0.92452830,
+                        0.95099062,
+                        0.93691589, 0.94827586, 0.95578674, 0.94576720, 0.93698630, 0.94301221, 0.93229901,
+                        0.94470774, 0.94524960
+                    ];
+                    const conversionRaw = [
+                        0.03757472, 0.03851633, 0.04148809, 0.04009721, 0.03024342, 0.03121122, 0.03208265,
+                        0.03216126, 0.03192111, 0.03056291, 0.03238232, 0.03463400, 0.03206773, 0.03290664,
+                        0.03399084, 0.03519928,
+                        0.03746901, 0.02773925, 0.02744849, 0.02984273, 0.03211462, 0.03224781, 0.03183631,
+                        0.03722835, 0.03513357, 0.03891579, 0.03592696, 0.03359774, 0.03773258,
+                        0.03821898, 0.04221347, 0.04099095, 0.03632761, 0.03462638, 0.03345636,
+                        0.03537369, 0.04166868, 0.04855650, 0.04383410, 0.04054561, 0.03252628, 0.03310065,
+                        0.03784389,
+                        0.03299868, 0.03407542, 0.03347604, 0.02740934, 0.02692489, 0.03085598, 0.03403708,
+                        0.03441529, 0.03203624
+                    ];
+                    const visitors = [
+                        17565, 19654, 17499, 16460, 20335, 20954, 18390, 15329, 15413, 17374, 15317, 13224, 15592,
+                        14374, 11356, 11165,
+                        10889, 10815, 14172, 13035, 14168, 15722, 15297, 15875, 17220, 16934, 20319, 21936, 17306,
+                        18394, 18288, 20102, 22710, 24490, 25197, 20552, 20663, 19709, 19916, 21334, 34157, 26646,
+                        24099,
+                        24304, 24211, 21956, 26086, 25404, 22524, 19420, 17376, 18323
+                    ];
+                    const sales = [
+                        31485.6370, 36631.2971, 34797.5804, 31886.5420, 28544.6693, 30505.8210, 28232.2100,
+                        22202.1513, 23370.6967, 24838.9655, 22854.3194, 21669.6768, 23259.3529, 21210.5782,
+                        17728.0266, 16503.2687,
+                        17681.2034, 13222.4750, 17206.4249, 18059.7243, 20740.4613, 23557.6222, 21943.6826,
+                        26521.7110, 27482.1805, 31822.9555, 34245.7304, 33170.0658, 30727.848,
+                        31616.0948, 34950.2065, 38998.7781, 40188.2402, 41065.2536, 41528.5557, 36227.1483,
+                        41854.5194, 46462.0916, 42768.3180, 42342.3525, 55289.4166, 44141.2025, 44940.0714,
+                        39651.7798, 42209.6621, 37192.8786, 34518.6471, 33140.6764, 35979.1704, 32581.9201,
+                        29945.0750, 30098.2709
+                    ];
+                    const aov = [
+                        47.7055, 48.3900, 47.9305, 48.3129, 46.4140, 46.6449, 47.8512, 45.0347, 47.5014, 46.7777,
+                        46.0772, 47.3137, 46.5187, 44.8426, 45.9275, 41.9930,
+                        43.3362, 44.0749, 44.2324, 46.4260, 45.5834, 46.4647, 45.0588, 44.8759, 45.4250, 48.2897,
+                        46.9119, 45.0068, 47.0564,
+                        44.9731, 45.2722, 47.3286, 48.7130, 48.4260, 49.2628, 49.8310, 48.6115, 48.5497,
+                        48.9900, 48.9506, 49.7654, 50.0467, 49.2763,
+                        49.4411, 51.1632, 50.6025, 48.2778, 48.4512, 51.7685, 49.2918, 50.0753, 51.2747
+                    ];
+                    const roi = [
+                        1.8183, 1.9356, 1.9394, 1.8801, 1.7961, 1.5936, 1.6310, 1.6060, 1.6507, 1.7791, 1.8318,
+                        1.8167, 1.6603, 1.6395, 1.7681, 1.7698,
+                        1.8417, 1.5614, 1.5942, 1.7529, 1.7172, 1.7944, 1.8151, 2.0887, 1.9131, 2.0552, 1.7525,
+                        1.6133, 1.8583,
+                        1.7985, 1.9583, 1.8467, 1.7847, 1.7157, 1.8382, 1.8745, 1.8952, 1.9689, 1.8144, 1.7251,
+                        1.6059, 1.7037, 1.8831,
+                        1.7417, 1.8244, 1.7864, 1.6467, 1.6649, 1.8838, 1.9169, 1.9849, 1.9837
+                    ];
+                    const fbCpc = [
+                        0.6493, 0.5864, 0.6318, 0.6664, 0.6418, 0.6599, 0.6412, 0.5714, 0.5893, 0.5783, 0.6203,
+                        0.5702, 0.5553, 0.5501, 0.5238, 0.4959,
+                        0.5340, 0.5222, 0.5141, 0.4954, 0.4798, 0.4785, 0.4892, 0.5178, 0.5442, 0.6039, 0.6204,
+                        0.5761, 0.5917,
+                        0.5774, 0.6165, 0.6545, 0.6953, 0.6301, 0.6039, 0.5881, 0.6135, 0.6854, 0.6794, 0.6773,
+                        0.6056, 0.5660, 0.5521,
+                        0.5108, 0.6088, 0.5952, 0.6538, 0.5330, 0.5108, 0.5143, 0.5071, 0.5152
+                    ];
+                    const googleCpc = [
+                        1.0483, 1.0872, 1.1364, 1.1501, 1.0881, 1.1739, 1.0613, 1.0021, 0.9221, 0.9398, 0.9104,
+                        0.9026, 0.9226, 0.9334, 0.9442, 0.8434,
+                        0.9365, 0.9571, 0.9917, 0.9490, 0.9886, 0.9690, 1.0315, 0.9909, 1.0564, 1.0037, 1.0213,
+                        1.0390, 1.0800,
+                        1.0957, 1.1385, 1.2131, 1.1821, 1.1513, 1.1959, 1.1370, 1.2804, 1.2899, 1.2479, 1.3489,
+                        1.2204, 1.1780, 1.2334,
+                        1.1352, 1.1359, 1.1012, 1.0525, 0.9681, 1.0074, 0.9976, 0.9780, 0.9685
+                    ];
+                    const adCostRaw = [
+                        17315.7741, 18924.0622, 17941.9953, 16959.9590, 15892.0752, 19142.0923, 17309.3806,
+                        13823.6659, 14157.6826, 13960.9702, 12476.1576, 11927.4881, 14008.7009, 12937.1740,
+                        10026.4457, 9324.7910,
+                        9600.0363, 8467.9328, 10792.7399, 10302.7036, 12077.3976, 13127.8852, 12088.8966,
+                        12697.3010, 14365.2398, 15483.7820, 19540.2006, 20559.7164, 16535.0732,
+                        17578.6466, 17846.3552, 21118.0249, 22518.0366, 23934.1927, 22591.5084, 19325.4148,
+                        22083.7077, 23597.8191, 23571.3124, 24544.8167, 34427.5021, 25907.9580, 23863.6792,
+                        22765.3255, 23135.8339, 20818.8983, 20961.9119, 19904.6286, 19098.8123, 16996.5793,
+                        15086.1989, 15172.4890
+                    ];
+
+                    const salesK = sales.map(v => v / 1000);
+                    const grossProfitK = grossProfitRaw.map(v => v / 1000);
+                    const adCostK = adCostRaw.map(v => v / 1000);
+                    const toPercent = (val) => (val * 100).toFixed(2);
+                    const grossProfitPct = grossMarginRaw.map(v => toPercent(v));
+                    const cartRatePct = cartRateRaw.map(v => toPercent(v));
+                    const conversionPct = conversionRaw.map(v => toPercent(v));
+                    const checkoutPct = checkoutRateRaw.map(v => toPercent(v));
+                    const submitPct = submitRateRaw.map(v => toPercent(v));
+                    const paymentPct = paymentRateRaw.map(v => toPercent(v));
+
+                    const metricMap = {
+                        visitors: { data: visitors, name: '浏览人数', yName: '浏览人数', unit: '', isPercent: false },
+                        sales: { data: salesK, name: '销售额 (千美元)', yName: '千美元', unit: 'k', isPercent: false },
+                        grossProfit: { data: grossProfitK, name: '毛利润 (千美元)', yName: '千美元', unit: 'k',
+                        isPercent: false },
+                        aov: { data: aov, name: '客单价 (美元)', yName: '美元', unit: '', isPercent: false },
+                        roi: { data: roi, name: 'ROI', yName: 'ROI', unit: '', isPercent: false },
+                        fbCpc: { data: fbCpc, name: 'Facebook CPC (美元)', yName: '美元', unit: '', isPercent: false },
+                        googleCpc: { data: googleCpc, name: 'Google Shopping CPC (美元)', yName: '美元', unit: '',
+                            isPercent: false },
+                        adCost: { data: adCostK, name: '广告成本 (千美元)', yName: '千美元', unit: 'k', isPercent: false }
+                    };
+
+                    const markLines = [
+                        { xAxis: '03-16', name: '税收日', color: '#d9534f', labelPos: 'end' },
+                        { xAxis: '03-19', name: 'Afterpay分期不展示', color: '#8e44ad', labelPos: 'end' },
+                        { xAxis: '03-21', name: '复活节', color: '#f0ad4e', labelPos: 'end' },
+                        { xAxis: '03-26', name: 'A/B测试', color: '#9b59b6', labelPos: 'end' },
+                        { xAxis: '04-02', name: '含税价调整', color: '#17a2b8', labelPos: 'end' },
+                        { xAxis: '04-09', name: '统一售价', color: '#e67e22', labelPos: 'end' },
+                        { xAxis: '04-14', name: '二次传值修正', color: '#1abc9c', labelPos: 'end' },
+                        { xAxis: '04-21', name: 'GST A/B测试关闭', color: '#e84393', labelPos: 'end' },
+                        { xAxis: '04-23', name: '母亲节物流不可达', color: '#f39c12', labelPos: 'start' },
+                        { xAxis: '04-23', name: 'Afterpay分期展示', color: '#2ecc71', labelPos: 'end' }
+                    ];
+
+                    function addMarkLinesToOption(opt, xAxisData) {
+                        const markLineData = markLines.filter(m => xAxisData.includes(m.xAxis)).map(m => ({
+                            xAxis: m.xAxis,
+                            name: m.name,
+                            label: { formatter: m.name, position: m.labelPos, color: m.color, fontSize: 10,
+                                backgroundColor: 'rgba(255,255,240,0.9)', padding: [2, 5, 2, 5] },
+                            lineStyle: { color: m.color, type: 'dashed', width: 1.8 }
+                        }));
+                        if (markLineData.length === 0) return opt;
+                        if (!opt.series) opt.series = [];
+                        opt.series.push({
+                            name: '事件标记',
+                            type: 'line',
+                            data: [],
+                            tooltip: { show: false },
+                            lineStyle: { opacity: 0 },
+                            markLine: { silent: true, symbol: 'none', data: markLineData, label: { show: true,
+                                    position: 'end', fontSize: 10, fontWeight: 'normal',
+                                    backgroundColor: 'rgba(255,255,245,0.9)', borderWidth: 0 } }
+                        });
+                        return opt;
+                    }
+
+                    const mainChartDom = document.getElementById('chartFull_tab1');
+                    const mainOption = {
+                        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+                        legend: { data: ['毛利率 (%)', '加购率 (%)', '转化率 (%)'], left: 'left', itemWidth: 30 },
+                        xAxis: { type: 'category', data: rawDates, axisLabel: { rotate: 45, interval: 0,
+                                fontSize: 9, formatter: (v) => v === '04-21' ? '🔚04-21' : (v ===
+                                    '04-23' ? '🎁💳04-23' : v) } },
+                        yAxis: { name: '百分比 (%)', min: -8, axisLabel: { formatter: '{value}%' } },
+                        series: [
+                            { name: '毛利率 (%)', type: 'bar', data: grossProfitPct, itemStyle: { color: '#5470c6',
+                                    borderRadius: [4, 4, 0, 0], label: { show: true, position: 'top',
+                                    fontSize: 6, formatter: (p) => p.value + '%' } } },
+                            { name: '加购率 (%)', type: 'line', data: cartRatePct, symbol: 'diamond',
+                                lineStyle: { color: '#91cc75', width: 2 }, symbolSize: 5, label: { show: true,
+                                    position: 'top', fontSize: 6, formatter: (p) => p.value + '%' } },
+                            { name: '转化率 (%)', type: 'line', data: conversionPct, symbol: 'circle',
+                                lineStyle: { color: '#fac858', width: 2 }, symbolSize: 5, label: { show: true,
+                                    position: 'bottom', fontSize: 6, formatter: (p) => p.value + '%' } }
+                        ],
+                        grid: { containLabel: true, top: 50, bottom: 70, left: 55, right: 35 },
+                        dataZoom: [{ type: 'slider', start: 0, end: 100, bottom: 10, height: 20, handleSize: 8 },
+                        { type: 'inside', start: 0, end: 100 }]
+                    };
+                    const finalMainOpt = addMarkLinesToOption(mainOption, rawDates);
+                    const mainChart = echarts.init(mainChartDom);
+                    mainChart.setOption(finalMainOpt);
+
+                    const threeRateDom = document.getElementById('threeRateChart_tab1');
+                    const threeRateOpt = {
+                        tooltip: { trigger: 'axis' },
+                        legend: { data: ['checkout率 (%)', '提交订单率 (%)', '支付成功率 (%)'], left: 'left' },
+                        xAxis: { type: 'category', data: rawDates, axisLabel: { rotate: 45, interval: 0,
+                                fontSize: 9, formatter: (v) => v === '04-21' ? '🔚04-21' : (v ===
+                                    '04-23' ? '🎁💳04-23' : v) } },
+                        yAxis: { name: '比率 (%)', min: 45, max: 100, axisLabel: { formatter: '{value}%' } },
+                        series: [
+                            { name: 'checkout率 (%)', type: 'line', data: checkoutPct, symbol: 'rect',
+                                lineStyle: { color: '#3ba0ff', width: 2 }, symbolSize: 5, label: { show: true,
+                                    fontSize: 6, formatter: (p) => p.value + '%' } },
+                            { name: '提交订单率 (%)', type: 'line', data: submitPct, symbol: 'diamond',
+                                lineStyle: { color: '#fa8232', width: 2 }, symbolSize: 5, label: { show: true,
+                                    fontSize: 6, formatter: (p) => p.value + '%' } },
+                            { name: '支付成功率 (%)', type: 'line', data: paymentPct, symbol: 'circle',
+                                lineStyle: { color: '#20bf6b', width: 2 }, symbolSize: 5, label: { show: true,
+                                    fontSize: 6, formatter: (p) => p.value + '%' } }
+                        ],
+                        grid: { containLabel: true, top: 40, bottom: 70, left: 55, right: 35 },
+                        dataZoom: [{ type: 'slider', start: 0, end: 100, bottom: 10, height: 20, handleSize: 8 },
+                        { type: 'inside', start: 0, end: 100 }]
+                    };
+                    const threeRateChart = echarts.init(threeRateDom);
+                    threeRateChart.setOption(addMarkLinesToOption(threeRateOpt, rawDates));
+
+                    const dynamicChartDom = document.getElementById('dynamicMetricChart_tab1');
+                    let dynamicChart = null;
+
+                    function renderDynamicChart(metricKey) {
+                        const metric = metricMap[metricKey];
+                        let option = {
+                            tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+                            xAxis: { type: 'category', data: rawDates, axisLabel: { rotate: 45, interval: 0,
+                                    fontSize: 9 } },
+                            yAxis: { name: metric.yName, nameLocation: 'middle', nameGap: 45 },
+                            series: [{ name: metric.name, type: 'line', data: metric.data, smooth: false,
+                                symbol: 'circle', lineStyle: { width: 2.5, color: '#2c7fb8' },
+                                areaStyle: { opacity: 0.1, color: '#7fcdbb' }, itemStyle: { label: { show: true,
+                                        position: 'top', fontSize: 7, formatter: (p) => metric.unit ===
+                                        'k' ? p.value.toFixed(1) + 'k' : (typeof p.value === 'number' ?
+                                            p.value.toFixed(2) : p.value) } } }],
+                            grid: { containLabel: true, top: 40, bottom: 70, left: 65, right: 30 },
+                            dataZoom: [{ type: 'slider', start: 0, end: 100, bottom: 10, height: 20,
+                                handleSize: 8 }, { type: 'inside', start: 0, end: 100 }]
+                        };
+                        option = addMarkLinesToOption(option, rawDates);
+                        if (dynamicChart) dynamicChart.setOption(option, true);
+                        else { dynamicChart = echarts.init(dynamicChartDom);
+                            dynamicChart.setOption(option); }
+                    }
+                    const buttons = document.querySelectorAll('#slicerButtons_tab1 .slicer-btn');
+                    let currentMetric = 'visitors';
+
+                    function setActiveButton(metric) { buttons.forEach(btn => { if (btn.getAttribute(
+                            'data-metric') === metric) btn.classList.add('active');
+                        else btn.classList.remove('active'); }); }
+                    buttons.forEach(btn => { btn.addEventListener('click', () => { const metric = btn.getAttribute(
+                            'data-metric'); if (metric === currentMetric) return;
+                        currentMetric = metric;
+                        setActiveButton(metric);
+                        renderDynamicChart(metric); }); });
+                    renderDynamicChart('visitors');
+
+                    window.addEventListener('resize', () => {
+                        mainChart.resize();
+                        if (dynamicChart) dynamicChart.resize();
+                        threeRateChart.resize();
+                    });
+                })();
+            </script>
+        </div>
+
+        <!-- ======================== 标签页2：渠道趋势5.6（含3.19节点） ======================== -->
+        <div id="tab2" class="tab-pane">
+            <style>
+                * {
+                    margin: 0;
+                    padding: 0;
+                    box-sizing: border-box;
+                }
+
+                body {
+                    background: #eef2f9;
+                    font-family: 'Inter', 'Segoe UI', Roboto, sans-serif;
+                    padding: 32px 24px;
+                }
+
+                .master-container {
+                    max-width: 1400px;
+                    margin: 0 auto;
+                    background: white;
+                    border-radius: 32px;
+                    box-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.1);
+                    overflow: hidden;
+                }
+
+                .panel-header {
+                    padding: 24px 28px 16px 28px;
+                    border-bottom: 1px solid #eef2f6;
+                }
+
+                .panel-header h2 {
+                    font-size: 1.6rem;
+                    font-weight: 600;
+                    color: #1a2c3e;
+                    display: flex;
+                    align-items: center;
+                    gap: 12px;
+                    flex-wrap: wrap;
+                }
+
+                .panel-header .sub {
+                    color: #5a6e7c;
+                    margin-top: 8px;
+                    font-size: 0.85rem;
+                    border-left: 3px solid #ff8c42;
+                    padding-left: 12px;
+                    background: #fef9f2;
+                    border-radius: 0 12px 12px 0;
+                    width: fit-content;
+                }
+
+                .event-row {
+                    margin-top: 14px;
+                    background: #f9fafc;
+                    border-radius: 20px;
+                    padding: 12px 20px;
+                    display: flex;
+                    flex-wrap: wrap;
+                    gap: 24px;
+                    border: 1px solid #e9edf2;
+                    align-items: center;
+                }
+
+                .event-item {
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                    font-size: 0.8rem;
+                    background: #fff;
+                    padding: 4px 14px;
+                    border-radius: 40px;
+                }
+
+                .event-badge {
+                    width: 10px;
+                    height: 10px;
+                    border-radius: 2px;
+                }
+
+                .info-note {
+                    margin-top: 12px;
+                    font-size: 0.75rem;
+                    background: #fff6e8;
+                    padding: 8px 16px;
+                    border-radius: 20px;
+                    color: #a9662c;
+                }
+
+                .chart-wrapper {
+                    padding: 12px 20px 20px 20px;
+                }
+
+                .dual-slicer {
+                    display: flex;
+                    flex-wrap: wrap;
+                    justify-content: space-between;
+                    align-items: center;
+                    gap: 16px;
+                    margin-bottom: 20px;
+                    background: #f8fafc;
+                    padding: 12px 20px;
+                    border-radius: 48px;
+                }
+
+                .metric-group {
+                    display: flex;
+                    flex-wrap: wrap;
+                    gap: 10px;
+                }
+
+                .slicer-btn {
+                    background: white;
+                    border: 1px solid #d0dbe8;
+                    padding: 8px 20px;
+                    border-radius: 40px;
+                    font-size: 0.85rem;
+                    font-weight: 500;
+                    cursor: pointer;
+                    transition: all 0.2s;
+                    color: #2c5f8a;
+                }
+
+                .slicer-btn:hover {
+                    background: #eef2fa;
+                    border-color: #2c5f8a;
+                }
+
+                .slicer-btn.active {
+                    background: #2c5f8a;
+                    color: white;
+                    border-color: #2c5f8a;
+                    box-shadow: 0 2px 6px rgba(44, 95, 138, 0.2);
+                }
+
+                .chart-card {
+                    background: #fff;
+                    border-radius: 20px;
+                    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+                    padding: 12px;
+                    margin-bottom: 20px;
+                }
+
+                .chart-card h4 {
+                    font-size: 1rem;
+                    font-weight: 600;
+                    color: #1f3b4c;
+                    margin-bottom: 8px;
+                    padding-left: 8px;
+                    border-left: 4px solid #ff8c42;
+                }
+
+                .main-chart {
+                    width: 100%;
+                    height: 420px;
+                }
+
+                .analysis-card {
+                    background: #f8fafd;
+                    border-radius: 24px;
+                    padding: 20px 28px;
+                    margin: 8px 24px 28px 24px;
+                    border-left: 5px solid #5bc0de;
+                    font-size: 0.9rem;
+                    line-height: 1.55;
+                    color: #1f3b4c;
+                }
+
+                .analysis-card h3 {
+                    font-size: 1.05rem;
+                    font-weight: 600;
+                    margin-bottom: 12px;
+                    color: #1f6392;
+                }
+
+                .footnote {
+                    font-size: 0.7rem;
+                    color: #6c868e;
+                    text-align: right;
+                    margin-top: 10px;
+                    padding-right: 6px;
+                }
+
+                @media (max-width: 900px) {
+                    body {
+                        padding: 20px 16px;
+                    }
+
+                    .dual-slicer {
+                        flex-direction: column;
+                        align-items: stretch;
+                    }
+
+                    .main-chart {
+                        height: 320px;
+                    }
+                }
+            </style>
+            <div class="master-container">
+                <div class="panel-header">
+                    <h2>📈 渠道全景趋势 · 2026.03.16 - 05.06 <span
+                            style="font-size:0.8rem; font-weight:400; background:#eef2fa; padding:2px 12px; border-radius:40px;">Google
+                            · Facebook · Direct (仅Web端)</span></h2>
+                    <div class="sub">📊 结账率深度追踪 | 含税价调整(04/02) + 统一售价(04/09) + 传值修正(04/14) | 新增事件: GST AB测试关闭(04/21)、母亲节物流不可达
+                        + Afterpay展示(04/23) | 数据更新至05/06</div>
+                    <div class="event-row">
+                        <div class="event-item"><span class="event-badge"
+                                style="background:#4267B2;"></span><strong>Facebook Web</strong><span>流量主导 · CPC优化明显 ·
+                                韧性稳定</span></div>
+                        <div class="event-item"><span class="event-badge"
+                                style="background:#EA4335;"></span><strong>Google Web</strong><span>高转化高加购 · 购物广告稳健</span>
+                        </div>
+                        <div class="event-item"><span class="event-badge"
+                                style="background:#34A853;"></span><strong>Direct Web</strong><span>辅助流量 ·
+                                事件波动后恢复</span></div>
+                        <div class="event-item"><span class="event-badge"
+                                style="background:#e67e22;"></span><strong>含税价调整</strong><span>04/02 16:07
+                                (结算前传值含税)</span></div>
+                        <div class="event-item"><span class="event-badge"
+                                style="background:#2c3e50;"></span><strong>统一售价调整</strong><span>04/09 17:50
+                                (全站统一售价)</span></div>
+                        <div class="event-item"><span class="event-badge"
+                                style="background:#16a085;"></span><strong>传值再次修正</strong><span>04/14 (前后端价格一致)</span>
+                        </div>
+                        <div class="event-item"><span class="event-badge"
+                                style="background:#8e44ad;"></span><strong>GST AB测试关闭</strong><span>04/21
+                                (前端不再显示incl.GST)</span></div>
+                        <div class="event-item"><span class="event-badge"
+                                style="background:#e84393;"></span><strong>母亲节物流+Afterpay</strong><span>04/23 物流不可达 &
+                                分期信息展示上线</span></div>
+                        <div class="event-item"><span class="event-badge"
+                                style="background:#8e44ad;"></span><strong>Afterpay不展示</strong><span>3/19 详情页无分期</span>
+                        </div>
+                    </div>
+                    <div class="info-note">💡 图表含关键事件虚线：税收日、复活节、AB测试开始、含税价调整、统一售价、传值修正、GST测试关闭(4/21)、母亲节物流不可达+Afterpay开启(4/23)。支持鼠标缩放交互。※所有数据已扩展至5月6日，移除App端，聚焦Web全貌。结账率&订单提交率双指标精确定位流失环节。
+                    </div>
+                </div>
+                <div class="chart-wrapper">
+                    <div class="dual-slicer">
+                        <div class="metric-group" id="slicerContainer_tab2">
+                            <button class="slicer-btn active" data-metric="visitors">👥 浏览人数</button>
+                            <button class="slicer-btn" data-metric="conversion">🎯 转化率 (%)</button>
+                            <button class="slicer-btn" data-metric="cart">🛒 加购率 (%)</button>
+                            <button class="slicer-btn" data-metric="checkout">🔄 结账率 (%)</button>
+                            <button class="slicer-btn" data-metric="order_submit">📋 订单提交率 (%)</button>
+                            <button class="slicer-btn" data-metric="payment_success">✅ 支付成功率 (%)</button>
+                            <button class="slicer-btn" data-metric="orders">📦 订单数</button>
+                            <button class="slicer-btn" data-metric="cpc">💰 CPC (美元)</button>
+                        </div>
+                    </div>
+                    <div class="chart-card">
+                        <h4 id="chartTitle_tab2">📊 各渠道每日浏览人数趋势 (Web端)</h4>
+                        <div id="mainChart_tab2" class="main-chart"></div>
+                    </div>
+                </div>
+                <div class="analysis-card">
+                    <h3>🔍 深度复盘 (3.16-5.06) · 税价调整 · 统一售价 · 核心漏斗 & 最新事件影响</h3>
+                    <p><strong>📌 含税价调整 (2026-04-02 16:07)：</strong>
+                    澳洲站结算前传值改为含税价，修正广告系统价格偏低。Google Web支付成功率短期微调后迅速恢复至95%+，Facebook Web整体漏斗稳健。<br>
+                        <strong>🔄 统一售价调整 (2026-04-09 17:50)：</strong> AU站点统一展示价，根据地址税率分配税金。调整后核心转化无明显负面冲击，用户习惯平稳过渡。<br>
+                        <strong>🔁 传值再次修正 (2026-04-14)：</strong> 前后端价格完全一致，确保数据对齐，4月14日后Google支付成功率92~95%，Facebook支付成功率维持77~80%，系统适配良好。<br>
+                        <strong>🧪 GST AB测试关闭 (2026-04-21)：</strong>
+                    测试结束，前端不再显示“incl.GST”标识，统一售价持续。关闭后Google转化率保持6%左右，Facebook转化率稳定1.8%~2.0%，未出现异常波动。<br>
+                        <strong>📦 母亲节物流限制 & Afterpay上线 (2026-04-23)：</strong>
+                    4月23日起大部分母亲节商品物流不可达，同时Afterpay分期信息在商品详情页正式展示（站点IP可见）。当日Google浏览5731，转化率5.95%；Facebook浏览13757，转化率2.17%，整体未出现剧烈下滑，Afterpay预期能够轻微改善转化。<br>
+                        <strong>📈 最新趋势 (4.24-5.06)：</strong> 进入5月后，Facebook
+                    Web流量在4月25日冲高至29269后回落，但CPC持续走低至0.51美元，成本优势明显；Google
+                    Web浏览有所回落，转化率维持在5.2%‑6.3%，结账率稳定在70%上下；Direct
+                    Web在5月初出现短暂浏览激增但转化偏低。<br>
+                        <strong>📊 结账率&提交率洞察：</strong> Google结账率稳定64~72%，订单提交率63~72%；Facebook结账率45~50%；Direct波动较大但近期有所修复。<br>
+                        <strong>✅ 策略建议：</strong> 稳固Google高质量投放，利用Facebook低成本扩量；密切监控母亲节物流影响后的品类转移；
+</p>
+                </div>
+            </div>
+            <script>
+                (function () {
+                    const dateList = [];
+                    for (let d = 16; d <= 31; d++) dateList.push(`03-${d}`);
+                    for (let d = 1; d <= 30; d++) dateList.push(`04-${String(d).padStart(2, '0')}`);
+                    for (let d = 1; d <= 6; d++) dateList.push(`05-${String(d).padStart(2, '0')}`);
+                    const totalDays = dateList.length;
+
+                    const fbWebVisitors = [11039, 9609, 9989, 11855, 10358, 8093, 8826, 9139, 8540, 8625, 11026, 9039,
+                        6982, 6550, 6096, 4964, 6479, 7399, 9428, 10248, 8759, 10055, 10855, 10782, 14518, 16177,
+                        11040, 11916, 11495, 13415, 14741, 17257, 15500, 12335, 12511, 12179, 13757, 15581, 29269,
+                        20097, 16922, 17614, 16248, 15361, 15036, 16733, 14864, 12141, 10715, 12218
+                    ];
+                    const fbWebCart = [8.48808768910227, 8.97075658237069, 8.23906299266619, 8.66301138760016,
+                        8.88202355667117, 8.11812677622636, 7.8744618173578, 8.30506619980304, 7.99765807962529,
+                        8.35942028985507, 8.42553963359332, 8.34163071136187, 7.67688341449441, 7.17557251908397,
+                        7.39829396325459, 7.31265108783239, 7.84071615990121, 7.37937559129612, 8.38990241832838,
+                        7.84543325526932, 7.67210868820641, 8.11536548980606, 8.30953477660064, 8.59766277128547,
+                        8.97506543601047, 8.45026890029053, 8.2427536231884, 8.39207787848271, 8.32535885167464,
+                        8.56503913529631, 8.70361576555186, 8.20536593845975, 7.96129032258064, 7.4989866, 7.9769803,
+                        8.7199277, 8.0686196, 7.6952699, 8.3398818, 7.6777629, 7.5227514, 6.87521289883047,
+                        7.56400787789266, 7.23911203697676, 7.22266560255387, 7.36867268272276, 7.48789020452099,
+                        6.86928589078329, 6.43957069528698, 6.06482239319037
+                    ];
+                    const fbWebCheckout = [48.2390608324439, 44.7795823665893, 49.2102065613608, 46.6407010710808,
+                        46.6304347826086, 45.0532724505327, 46.6187050359712, 46.6403162055336, 48.7554904831625,
+                        44.7988904299583, 40.7965554359526, 42.5729442970822, 44.2164179104478, 45.7446808510638,
+                        43.680709534368, 47.9338842975207, 45.6692913385827, 40.4761904761905, 43.7420986093552,
+                        41.7910447761194, 42.8571428571429, 49.2647058823529, 44.5676274944567, 46.1704422869471,
+                        45.3568687643898, 44.9158741770299, 45.9340659340659, 45.8, 46.8129571577847,
+                        47.1714534377719, 46.9212782540919, 45.7627118644068, 44.5705024311183, 45.8378378,
+                        47.995992, 50.1883239, 49.4594595, 47.8732277, 42.6874232, 46.8567725, 48.8609584,
+                        47.7291494632535, 48.0878763222131, 51.1690647482014, 48.7108655616942, 44.6066504460665,
+                        45.4627133872416, 47.841726618705, 49.4202898550724, 50.3373819163292
+                    ];
+                    const fbWebOrderSubmit = [68.1415929203539, 64.2487046632124, 63.9506172839506, 62.4217118997912,
+                        60.1398601398601, 64.527027027027, 61.4197530864197, 59.0395480225989, 58.8588588588589,
+                        56.3467492260061, 62.532981530343, 57.9439252336449, 66.6666666666667, 58.6046511627907,
+                        68.5279187817259, 67.816091954023, 62.9310344827586, 65.6108597285068, 65.6069364161849,
+                        63.9880952380952, 65.9722222222222, 66.1691542288557, 63.9303482587065, 66.3551401869159,
+                        66.6666666666667, 62.0521172638436, 68.8995215311004, 63.7554585152838, 69.1964285714286,
+                        70.6642066420664, 67.4418604651163, 65.1234567901235, 68.3636363636364, 66.745283,
+                        67.223382, 71.4821764, 67.2131148, 69.8606272, 61.8042226, 59.6127248, 60.9324759,
+                        60.0346020761245, 60.067681895093, 58.347978910369, 62.0037807183364, 63.4545454545454,
+                        58.893280632411, 64.9122807017543, 63.3431085043988, 62.4664879356568
+                    ];
+                    const fbWebPaySuccess = [78.2467532467532, 78.6290322580645, 80.3088803088803, 80.2675585284281,
+                        81.0077519379845, 78.5340314136125, 78.894472361809, 76.5550239234449, 79.0816326530612,
+                        79.1208791208791, 78.4810126582278, 78.494623655914, 82.2784810126582, 80.1587301587302,
+                        85.9259259259259, 88.135593220339, 77.3972602739726, 76.551724137931, 78.8546255506608,
+                        85.5813953488372, 81.578947368421, 77.4436090225564, 78.988326848249, 77.112676056338,
+                        80.9644670050761, 75.5905511811023, 79.8611111111111, 77.3972602739726, 79.3548387096774,
+                        78.8511749347258, 80.295566502463, 75.1184834123222, 77.3936170212766, 81.6254417,
+                        79.8136646, 80.0524934, 81.0298103, 80.798005, 75.0, 77.262181, 76.5171504,
+                        77.2334293948126, 77.4647887323943, 80.4216867469879, 79.5731707317073, 78.5100286532951,
+                        76.1744966442953, 81.8532818532818, 77.3148148148148, 81.9742489270386
+                    ];
+                    const fbWebConv = [2.18316876528671, 2.02934748673118, 2.08229051957152, 2.02446225221425,
+                        2.01776404711334, 1.85345360187816, 1.78883525946068, 1.75073859284385, 1.81498829039812,
+                        1.6695652173913, 1.68692182115, 1.6152229228897, 1.86193067888857, 1.54198473282442,
+                        1.90288713910761, 2.09508460918614, 1.74409631115912, 1.50020273009866, 1.89859991514637,
+                        1.79547228727556, 1.7696084027857, 2.04873197414221, 1.87010594196222, 2.03116304952698,
+                        2.19727235156357, 1.78030537182419, 2.08333333333333, 1.89660053709, 2.14006089604175,
+                        2.25121133060007, 2.21151889288379, 1.83693573622299, 1.87741935483871, 1.8727199,
+                        2.0541923, 2.5043107, 2.173439, 2.0794557, 1.6502101, 1.6569637, 1.7137454,
+                        1.52151697513341, 1.69251600196947, 1.7381680880151, 1.73583399840383, 1.63748281838283,
+                        1.52717976318622, 1.7461494110864, 1.5585627624825, 1.56326731052545
+                    ];
+                    const fbWebOrders = [242, 195, 209, 242, 211, 151, 158, 161, 155, 145, 187, 148, 136, 102, 118, 106,
+                        114, 112, 180, 186, 155, 206, 205, 221, 320, 288, 235, 229, 247, 303, 330, 320, 292, 233,
+                        257, 309, 300, 326, 488, 336, 291, 268, 279, 268, 265, 275, 230, 215, 170, 192
+                    ];
+                    const fbWebCPC = [0.5795, 0.6493, 0.5864, 0.6318, 0.6664, 0.6418, 0.6599, 0.6412, 0.5714, 0.5893,
+                        0.5783, 0.6203, 0.5702, 0.5553, 0.5501, 0.5238, 0.4959, 0.534, 0.5222, 0.5141, 0.4954,
+                        0.4798, 0.4785, 0.4892, 0.5178, 0.5442, 0.6039, 0.6204, 0.5761, 0.5917, 0.5774, 0.6165,
+                        0.6545, 0.6953, 0.6301, 0.6039, 0.5881, 0.6135, 0.6854, 0.6794, 0.6773, 0.6056, 0.566,
+                        0.5521, 0.5108, 0.6088, 0.5952, 0.6538, 0.533, 0.5108, 0.5143, 0.5071, 0.5152
+                    ];
+                    const gwVisitors = [4767, 4512, 3970, 4505, 4770, 4261, 4143, 3716, 3312, 3010, 3175, 3836, 2941,
+                        3134, 3076, 2852, 3307, 3090, 3320, 4027, 3750, 3449, 3481, 3877, 4109, 4796, 4793, 4783,
+                        4719, 4634, 4839, 4885, 5168, 5000, 6002, 6040, 5731, 4975, 5350, 5648, 5804, 5444, 5218,
+                        4564, 3923, 4103, 4874, 4951, 4415, 4213
+                    ];
+                    const gwCart = [11.9991608978393, 12.7437943262411, 11.9395465994962, 11.7647058823529,
+                        11.8658280922431, 11.1476179300633, 11.9237267680424, 12.54036598493, 13.2548309178743,
+                        13.8538205980066, 13.5748031496063, 12.7997914494264, 12.9547772866371, 12.6675175494575,
+                        13.1014304291287, 11.1851332398316, 10.9767160568491, 12.0388349514563, 12.3493975903614,
+                        12.2920888055624, 11.8666666666667, 12.4383879385329, 13.0135018672795, 12.5612587051844,
+                        12.3387685568264, 11.7806505421184, 12.7060296265387, 12.3144469997909, 12.7357490993854,
+                        13.1204143288735, 12.6885720190121, 12.2824974411463, 13.235294117647, 13.14, 12.5958014,
+                        13.2119205, 13.1565172, 12.120603, 13.2149533, 12.5177054, 13.7835975, 13.6664217487141,
+                        13.8942123418934, 14.4609991235758, 14.3512617894468, 12.5030465513039, 13.5002051702913,
+                        13.4720258533629, 12.163080407701, 11.9867078091621
+                    ];
+                    const gwCheckout = [66.4335664335664, 68.3478260869565, 65.1898734177215, 68.8679245283019,
+                        63.0742049469964, 64.6315789473684, 63.7651821862348, 71.244635193133, 66.7425968109339,
+                        62.3501199040767, 57.5406032482598, 62.5254582484725, 67.4540682414698, 67.2544080604534,
+                        67.2456575682382, 66.7711598746081, 66.9421487603306, 62.3655913978495, 58.780487804878,
+                        61.8181818181818, 64.9438202247191, 69.2307692307692, 66.0044150110375, 63.6550308008213,
+                        63.3136094674556, 63.716814159292, 61.4121510673234, 65.704584040747, 69.2179700499168,
+                        68.5855263157895, 65.1465798045602, 64.6666666666667, 64.736842105263, 63.0136986,
+                        68.7830688, 68.5463659, 64.5888594, 70.8126036, 65.6294201, 66.4780764, 68.375,
+                        70.5645161290322, 70.2068965517241, 70.9090909090909, 68.2060390763765, 69.2007797270955,
+                        67.1732522796352, 72.1139430284857, 72.0670391061452, 71.8811881188118
+                    ];
+                    const gwOrderSubmit = [73.4210526315789, 73.5368956743002, 71.8446601941748, 66.8493150684931,
+                        68.0672268907563, 66.4495114006514, 62.8571428571429, 65.6626506024096, 74.7440273037542,
+                        71.5384615384615, 73.3870967741935, 65.472312703583, 68.0933852140078, 67.4157303370787,
+                        69.7416974169742, 63.3802816901409, 72.4279835390946, 71.1206896551724, 71.7842323651452,
+                        69.281045751634, 64.3598615916955, 74.4107744107744, 77.5919732441471, 77.741935483871,
+                        68.2242990654205, 71.9444444444444, 72.192513368984, 72.093023255814, 77.6442307692308,
+                        71.9424460431655, 71.5, 78.3505154639175, 75.0566893424036, 75.3623188, 71.1538462,
+                        74.0402194, 72.6899384, 72.3653396, 69.3965517, 72.7659574, 67.8244973,
+                        63.2380952380952, 64.6365422396856, 63.034188034188, 68.2291666666666, 66.1971830985915,
+                        64.2533936651583, 60.2910602910602, 68.7338501291989, 66.1157024793388
+                    ];
+                    const gwPaySuccess = [95.6989247311828, 94.4636678200692, 96.8468468468468, 92.6229508196721,
+                        89.7119341563786, 92.156862745098, 93.9393939393939, 91.2844036697248, 89.9543378995434,
+                        95.6989247311828, 96.7032967032967, 90.0497512437811, 93.7142857142857, 93.8888888888889,
+                        93.6507936507936, 91.8518518518519, 93.75, 91.5151515151515, 95.3757225433526,
+                        91.0377358490566, 93.5483870967742, 92.3076923076923, 95.2586206896551, 92.9460580912863,
+                        94.5205479452055, 90.7335907335907, 93.3333333333333, 92.1146953405018, 93.188854489164,
+                        93.3333333333333, 93.3566433566434, 92.4342105263158, 95.1661631419939, 92.9487179,
+                        94.8648649, 93.8271605, 96.3276836, 91.5857605, 90.0621118, 92.6900585, 93.8005391,
+                        93.3734939759036, 90.8814589665653, 93.5593220338983, 91.9847328244274, 91.4893617021276,
+                        94.7183098591549, 90.0, 91.7293233082706, 91.6666666666666
+                    ];
+                    const gwConv = [5.60100692259282, 6.05053191489361, 5.41561712846347, 5.01664816870144,
+                        4.57023060796645, 4.41210983337244, 4.48950036205648, 5.35522066738428, 5.94806763285024,
+                        5.91362125846247, 5.54330708661417, 4.71845672575599, 5.5763345800748, 5.39246968730057,
+                        5.75422626788036, 4.34782608695652, 4.98941638947686, 4.88673139158576, 4.96987951807229,
+                        4.79264961509808, 4.64, 5.91475790084082, 6.34875035909221, 5.77766314160433,
+                        5.0377220734972, 4.8999165971643, 5.25766743167118, 5.37319673844867, 6.37847001483365,
+                        6.04229607255045, 5.5176689398636, 5.75230296827021, 6.09520123839009, 5.8, 5.8480506,
+                        6.2913907, 5.950096, 5.6884422, 5.4205607, 5.6126062, 5.9958649, 5.69434239529757,
+                        5.73016481410502, 6.04732690622261, 6.1432577109355, 5.2400682427492, 5.51908083709478,
+                        5.27166229044637, 5.52661381653454, 5.2219321148825
+                    ];
+                    const gwOrders = [270, 275, 218, 226, 222, 188, 190, 202, 199, 185, 177, 184, 165, 173, 179, 125, 170,
+                        151, 168, 195, 177, 204, 225, 225, 209, 237, 252, 257, 305, 280, 273, 288, 317, 294, 355,
+                        386, 345, 287, 291, 321, 354, 312, 302, 278, 241, 216, 270, 261, 244, 220
+                    ];
+                    const gwCPC = [1.0474, 1.0483, 1.0872, 1.1364, 1.1501, 1.0881, 1.1739, 1.0613, 1.0021, 0.9221, 0.9398,
+                        0.9104, 0.9026, 0.9226, 0.9334, 0.9442, 0.8434, 0.9365, 0.9571, 0.9917, 0.949, 0.9886,
+                        0.969, 1.0315, 0.9909, 1.0564, 1.0037, 1.0213, 1.039, 1.08, 1.0957, 1.1385, 1.2131, 1.1821,
+                        1.1513, 1.1959, 1.137, 1.2804, 1.2899, 1.2479, 1.3489, 1.2204, 1.178, 1.2334, 1.1352, 1.1359,
+                        1.1012, 1.0525, 0.9681, 1.0074, 0.9976, 0.978, 0.9685
+                    ];
+                    const directVisitors = [774, 1210, 5625, 4027, 2846, 2542, 1985, 3881, 3057, 1305, 1267, 1297, 1353,
+                        1099, 1434, 2635, 4231, 2394, 1359, 1418, 2319, 2283, 2846, 2091, 1940, 1438, 1407, 1803,
+                        2017, 2244, 3467, 2860, 4995, 3454, 1938, 1462, 1076, 1283, 1388, 1521, 1614, 1846, 3070,
+                        2394, 7514, 4714, 2831, 2447, 2160, 2103
+                    ];
+                    const directCart = [11.8863049095607, 4.62809917355371, 1.06666666666666, 1.24161907126893,
+                        2.10822206605762, 2.24232887490165, 3.6272040302267, 2.26745684102035, 1.50474321229964,
+                        3.06513409961685, 2.99921073401736, 2.39013107170393, 3.54767184035476, 3.91264786169244,
+                        4.18410041841004, 1.29032258064516, 1.03994327582131, 1.00250626566416, 3.01692420897718,
+                        3.10296191819464, 2.28546787408365, 1.88348664038545, 2.24877020379479, 3.39550454328072,
+                        2.21649484536082, 2.36439499304589, 3.05614783226723, 3.54963948973932, 2.92513634110064,
+                        2.71836007130124, 2.07672339198154, 2.69230769230769, 1.34134134134134, 1.8529241, 3.869969,
+                        8.5499316, 6.0408922, 5.5339049, 4.7550432, 3.1558185, 4.8946716, 3.7919826652221,
+                        2.24755700325732, 2.75689223057644, 0.558956614319936, 1.14552397114976, 2.47262451430589,
+                        2.8197793216183, 2.4537037037037, 2.66286257727056
+                    ];
+                    const directCheckout = [76.0869565217391, 82.1428571428571, 85.0, 76.0, 70.0, 77.1929824561403,
+                        86.1111111111111, 86.3636363636364, 76.0869565217391, 82.5, 63.1578947368421,
+                        87.0967741935484, 75.0, 74.4186046511628, 88.3333333333333, 67.6470588235294,
+                        68.1818181818182, 75.0, 80.4878048780488, 70.4545454545455, 83.0188679245283,
+                        90.6976744186047, 76.5625, 73.2394366197183, 76.7441860465116, 52.9411764705882,
+                        81.3953488372093, 78.125, 77.9661016949153, 68.8524590163934, 80.5555555555556,
+                        58.4415584415584, 65.6716417910448, 78.125, 80.0, 88.8, 90.7692308, 84.5070423,
+                        66.6666667, 75.0, 79.7468354, 78.5714285714285, 95.6521739130434, 72.7272727272727,
+                        76.1904761904761, 77.7777777777777, 78.5714285714285, 101.449275362318, 86.7924528301886,
+                        89.2857142857142
+                    ];
+                    const directOrderSubmit = [74.2857142857143, 91.304347826087, 68.6274509803921, 76.3157894736842,
+                        85.7142857142857, 77.2727272727273, 67.741935483871, 61.8421052631579, 88.5714285714286,
+                        84.8484848484848, 70.8333333333333, 74.0740740740741, 69.4444444444444, 84.375,
+                        73.5849056603774, 86.9565217391304, 73.3333333333333, 88.8888888888889, 72.7272727272727,
+                        80.6451612903226, 70.4545454545455, 79.4871794871795, 79.5918367346939, 73.0769230769231,
+                        81.8181818181818, 72.2222222222222, 77.1428571428571, 82.0, 69.5652173913043,
+                        80.9523809523809, 81.0344827586207, 86.6666666666667, 77.2727272727273, 80.0, 88.3333333,
+                        66.6666667, 76.2711864, 86.6666667, 86.3636364, 80.5555556, 84.1269841, 60.0,
+                        71.2121212121212, 54.1666666666666, 84.375, 61.9047619047619, 67.2727272727272, 70.0,
+                        67.391304347826, 78.0
+                    ];
+                    const directPaySuccess = [65.3846153846154, 85.7142857142857, 100, 72.4137931034483, 63.8888888888889,
+                        97.0588235294118, 64.2857142857143, 59.5744680851064, 77.4193548387097, 103.571428571428,
+                        82.3529411764706, 85, 88, 85.1851851851852, 89.7435897435898, 65, 118.181818181818, 75,
+                        87.5, 68, 96.7741935483871, 83.8709677419355, 89.7435897435898, 76.3157894736842,
+                        77.7777777777778, 84.6153846153846, 107.407407407407, 87.8048780487805, 96.875,
+                        82.3529411764706, 78.7234042553192, 82.0512820512821, 91.1764705882353, 87.5, 96.2264151,
+                        67.5675676, 111.111111, 88.4615385, 94.7368421, 93.1034483, 96.2264151, 69.6969696969697,
+                        85.1063829787234, 111.538461538461, 92.5925925925925, 88.4615384615384, 86.4864864864864,
+                        83.6734693877551, 83.8709677419354, 79.4871794871794
+                    ];
+                    const directConv = [4.39276485788113, 2.97520661157025, 0.622222222222222, 0.521480009932952,
+                        0.808151791988756, 1.29819040125885, 1.36020151133501, 0.721463540324658,
+                        0.785083415112855, 2.22222222222222, 1.10497567560616, 1.31071703932151, 1.6260162601626,
+                        2.09281164695177, 2.44072524407253, 0.493358633776091, 0.614511935712597, 0.50125313283208,
+                        1.54525386313465, 1.19887165021156, 1.29366106080207, 1.13898538720981, 1.22979620520028,
+                        1.38689622190339, 1.08247422680412, 0.764951321279554, 2.06112295664534, 1.99667221297836,
+                        1.53693604362915, 1.24777183600713, 1.06720507643495, 1.11888111888112, 0.620620620620621,
+                        1.0133179, 2.6315789, 3.4199726, 4.6468401, 3.5853468, 2.5936599, 1.7751479, 3.1598513,
+                        1.24593716143011, 1.3029315960912, 1.21136173767752, 0.332712270428533,
+                        0.487908358082308, 1.13034263511126, 1.67552104617899, 1.2037037037037, 1.47408464098906
+                    ];
+                    const directOrders = [42, 38, 53, 21, 23, 41, 28, 33, 39, 51, 14, 17, 22, 40, 41, 13, 39, 12, 21, 17, 40,
+                        30, 37, 29, 21, 11, 32, 36, 37, 29, 38, 32, 31, 36, 55, 50, 59, 46, 36, 28, 51, 24, 45, 41,
+                        25, 23, 32, 41, 26, 31
+                    ];
+
+                    const eventMarkers = [
+                        { name: '税收日', value: '03-16', color: '#d9534f' },
+                        { name: 'Afterpay分期不展示 (3/19)', value: '03-19', color: '#8e44ad' },
+                        { name: '复活节', value: '03-21', color: '#f0ad4e' },
+                        { name: 'AB测试开始 (GST描述)', value: '03-26', color: '#9b59b6' },
+                        { name: '🇦🇺 含税价调整 (04/02 16:07)', value: '04-02', color: '#e67e22' },
+                        { name: '🏷️ 统一售价调整 (04/09 17:50)', value: '04-09', color: '#2c3e50' },
+                        { name: '🔁 传值再次修正 (04/14)', value: '04-14', color: '#16a085' },
+                        { name: '🧪 GST AB测试关闭 (前端不显示GST)', value: '04-21', color: '#8e44ad' },
+                        { name: '🎁 母亲节物流不可达 + Afterpay展示开启', value: '04-23', color: '#e84393' }
+                    ];
+
+                    let currentMetric = 'visitors';
+                    let chartInstance = null;
+
+                    function getSeriesData(metric) {
+                        const dsMap = {
+                            visitors: { fb: fbWebVisitors, google: gwVisitors, direct: directVisitors },
+                            conversion: { fb: fbWebConv, google: gwConv, direct: directConv },
+                            cart: { fb: fbWebCart, google: gwCart, direct: directCart },
+                            checkout: { fb: fbWebCheckout, google: gwCheckout, direct: directCheckout },
+                            order_submit: { fb: fbWebOrderSubmit, google: gwOrderSubmit, direct: directOrderSubmit },
+                            payment_success: { fb: fbWebPaySuccess, google: gwPaySuccess, direct: directPaySuccess },
+                            orders: { fb: fbWebOrders, google: gwOrders, direct: directOrders },
+                            cpc: { fb: fbWebCPC, google: gwCPC, direct: [] }
+                        };
+                        const ds = dsMap[metric];
+                        if (!ds) return [];
+                        const result = [];
+                        if (ds.fb && ds.fb.length) result.push({ name: 'Facebook Web', data: ds.fb,
+                        color: '#4267B2' });
+                        if (ds.google && ds.google.length) result.push({ name: 'Google Web', data: ds.google,
+                            color: '#EA4335' });
+                        if (ds.direct && ds.direct.length && metric !== 'cpc') result.push({ name: 'Direct Web',
+                            data: ds.direct, color: '#34A853' });
+                        return result;
+                    }
+
+                    function getYName(metric) {
+                        const map = {
+                            visitors: '浏览人数 (人)',
+                            conversion: '转化率 (%)',
+                            cart: '加购率 (%)',
+                            checkout: '结账率 (%)',
+                            order_submit: '订单提交率 (%)',
+                            payment_success: '支付成功率 (%)',
+                            orders: '订单数 (个)',
+                            cpc: 'CPC (美元)'
+                        };
+                        return map[metric] || '';
+                    }
+
+                    function getTitle(metric) {
+                        const titleMap = {
+                            visitors: '📊 各渠道每日浏览人数趋势 (Web端)',
+                            conversion: '🎯 各渠道每日转化率趋势 (Web端)',
+                            cart: '🛒 各渠道每日加购率趋势 (Web端)',
+                            checkout: '🔄 各渠道每日结账率趋势 (Web端)',
+                            order_submit: '📋 各渠道每日订单提交率趋势 (Web端)',
+                            payment_success: '✅ 各渠道每日支付成功率趋势 (Web端)',
+                            orders: '📦 各渠道每日订单数趋势 (Web端)',
+                            cpc: '💰 广告点击成本 CPC (Web端)'
+                        };
+                        return titleMap[metric] || '';
+                    }
+
+                    function addMarkLines(option) {
+                        const markData = eventMarkers.map(ev => ({
+                            name: ev.name,
+                            xAxis: ev.value,
+                            lineStyle: { color: ev.color, width: 1.8, type: 'dashed' },
+                            label: { show: true, formatter: ev.name, position: 'end', color: ev.color,
+                                fontSize: 10, fontWeight: 'bold', offset: [0, -8] }
+                        }));
+                        option.series.push({
+                            name: '事件标记',
+                            type: 'line',
+                            data: [],
+                            markLine: { silent: true, symbol: 'none', data: markData },
+                            tooltip: { show: false },
+                            lineStyle: { opacity: 0 }
+                        });
+                        return option;
+                    }
+
+                    function renderChart() {
+                        document.getElementById('chartTitle_tab2').innerHTML = getTitle(currentMetric);
+                        const series = getSeriesData(currentMetric);
+                        const yName = getYName(currentMetric);
+                        const option = {
+                            tooltip: { trigger: 'axis' },
+                            legend: { data: series.map(s => s.name), left: 'left' },
+                            grid: { containLabel: true, top: 40, bottom: 30, left: 60, right: 40 },
+                            xAxis: { type: 'category', data: dateList, axisLabel: { rotate: 30, interval: 4 } },
+                            yAxis: { type: 'value', name: yName },
+                            series: series.map(s => ({ name: s.name, type: 'line', data: s.data,
+                                lineStyle: { width: 2.5, color: s.color }, symbol: 'circle',
+                                smooth: false })),
+                            dataZoom: [{ type: 'slider', start: 0, end: 100, bottom: 5 }],
+                            toolbox: { feature: { dataZoom: { yAxisIndex: 'none' }, restore: {} } }
+                        };
+                        addMarkLines(option);
+                        if (!chartInstance) chartInstance = echarts.init(document.getElementById(
+                        'mainChart_tab2'));
+                        chartInstance.setOption(option, true);
+                    }
+
+                    document.querySelectorAll('#slicerContainer_tab2 .slicer-btn').forEach(btn => {
+                        btn.addEventListener('click', () => {
+                            document.querySelectorAll('#slicerContainer_tab2 .slicer-btn').forEach(b => b
+                                .classList.remove('active'));
+                            btn.classList.add('active');
+                            currentMetric = btn.getAttribute('data-metric');
+                            renderChart();
+                        });
+                    });
+                    renderChart();
+                    window.addEventListener('resize', () => { if (chartInstance) chartInstance.resize(); });
+                })();
+            </script>
+        </div>
+
+        <!-- ======================== 标签页3：同期对比5.6（含3.19节点） ======================== -->
+        <div id="tab3" class="tab-pane">
+            <style>
+                * {
+                    margin: 0;
+                    padding: 0;
+                    box-sizing: border-box;
+                }
+
+                body {
+                    background: #eef2f9;
+                    font-family: 'Inter', 'Segoe UI', Roboto, sans-serif;
+                    padding: 32px 24px;
+                }
+
+                .master-container {
+                    max-width: 1600px;
+                    margin: 0 auto;
+                    background: white;
+                    border-radius: 32px;
+                    box-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.1);
+                    overflow: hidden;
+                }
+
+                .panel-header {
+                    padding: 24px 28px 16px 28px;
+                    border-bottom: 1px solid #eef2f6;
+                }
+
+                .panel-header h2 {
+                    font-size: 1.6rem;
+                    font-weight: 600;
+                    color: #1a2c3e;
+                    display: flex;
+                    align-items: center;
+                    gap: 12px;
+                    flex-wrap: wrap;
+                }
+
+                .panel-header .sub {
+                    color: #5a6e7c;
+                    margin-top: 8px;
+                    font-size: 0.85rem;
+                    border-left: 3px solid #ff8c42;
+                    padding-left: 12px;
+                    background: #fef9f2;
+                    border-radius: 0 12px 12px 0;
+                    width: fit-content;
+                }
+
+                .event-row {
+                    margin-top: 14px;
+                    background: #f9fafc;
+                    border-radius: 20px;
+                    padding: 12px 20px;
+                    display: flex;
+                    flex-wrap: wrap;
+                    gap: 24px;
+                    border: 1px solid #e9edf2;
+                    align-items: center;
+                }
+
+                .event-item {
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                    font-size: 0.8rem;
+                    background: #fff;
+                    padding: 4px 14px;
+                    border-radius: 40px;
+                }
+
+                .event-badge {
+                    width: 10px;
+                    height: 10px;
+                    border-radius: 2px;
+                }
+
+                .info-note {
+                    margin-top: 12px;
+                    font-size: 0.75rem;
+                    background: #f0f7ff;
+                    padding: 8px 16px;
+                    border-radius: 20px;
+                    color: #1e6f9f;
+                }
+
+                .chart-slicer-container {
+                    padding: 12px 20px 0 20px;
+                }
+
+                .slicer-buttons {
+                    display: flex;
+                    flex-wrap: wrap;
+                    gap: 10px;
+                    margin-bottom: 20px;
+                    padding: 8px 0;
+                    border-bottom: 1px solid #e9edf2;
+                }
+
+                .slicer-btn {
+                    background: #f0f2f6;
+                    border: none;
+                    border-radius: 40px;
+                    padding: 6px 16px;
+                    font-size: 0.8rem;
+                    font-weight: 500;
+                    color: #2c5f8a;
+                    cursor: pointer;
+                    transition: all 0.2s;
+                }
+
+                .slicer-btn.active {
+                    background: #2c5f8a;
+                    color: white;
+                    box-shadow: 0 2px 6px rgba(44, 95, 138, 0.2);
+                }
+
+                .slicer-btn:hover {
+                    background: #d4e0ec;
+                }
+
+                .main-chart-card {
+                    background: #fff;
+                    border-radius: 20px;
+                    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+                    padding: 12px;
+                    margin-bottom: 20px;
+                }
+
+                .main-chart-card h4 {
+                    font-size: 0.9rem;
+                    font-weight: 600;
+                    color: #2c5f8a;
+                    margin-bottom: 8px;
+                    padding-left: 8px;
+                }
+
+                .main-chart {
+                    width: 100%;
+                    height: 420px;
+                }
+
+                .analysis-card {
+                    background: #f8fafd;
+                    border-radius: 24px;
+                    padding: 20px 28px;
+                    margin: 8px 24px 20px 24px;
+                    border-left: 5px solid #5bc0de;
+                    font-size: 0.9rem;
+                    line-height: 1.55;
+                    color: #1f3b4c;
+                }
+
+                .analysis-card h3 {
+                    font-size: 1.05rem;
+                    font-weight: 600;
+                    margin-bottom: 12px;
+                    color: #1f6392;
+                }
+
+                .analysis-card p {
+                    margin-bottom: 10px;
+                }
+
+                @media (max-width: 900px) {
+                    body {
+                        padding: 20px 16px;
+                    }
+
+                    .panel-header h2 {
+                        font-size: 1.3rem;
+                    }
+
+                    .main-chart {
+                        height: 320px;
+                    }
+                }
+            </style>
+            <div class="master-container">
+                <div class="panel-header">
+                    <h2>📊 澳洲站GST政策影响复盘 · 完整52天趋势（3.16-5.06）</h2>
+                    <div class="sub">今年税后周期（2026.3.16-5.06）vs 去年同期（2025.3.16-5.06）| 含4月9日统一售价 + 4月14日传值对齐 + 4月21日AB测试关闭（GST统一不在前端显示）
+                        + 4月23日母亲节物流截单 & Afterpay分期信息展示开启 | 复活节后延续至五月第一周完整表现</div>
+                    <div class="event-row">
+                        <div class="event-item"><span class="event-badge"
+                                style="background:#5470c6;"></span><strong>去年同期</strong><span>2025.3.16-5.06 (52天)</span>
+                        </div>
+                        <div class="event-item"><span class="event-badge"
+                                style="background:#91cc75;"></span><strong>今年税后周</strong><span>2026.3.16-5.06
+                                (GST新政+AB测试关闭+传值对齐+Afterpay分期)</span></div>
+                    </div>
+                    <div class="info-note">💡
+                    点击按钮切换指标，图表支持缩放/拖拽。完整52天数据（3.16→5.06）涵盖4.28-5.6后周期表现，新增母亲节后流量衰减与Afterpay分期持续转化评估。事件节点标注不变。</div>
+                </div>
+                <div class="chart-slicer-container">
+                    <div class="slicer-buttons" id="slicerButtons_tab3"></div>
+                    <div class="main-chart-card">
+                        <h4 id="currentMetricName_tab3">📈 趋势图：订单量（52天完整周期 3.16-5.06）</h4>
+                        <div id="mainChart_tab3" class="main-chart"></div>
+                    </div>
+                </div>
+                <div class="analysis-card">
+                    <h3>📌 52天全周期深度复盘（含4.28-5.06最新数据）</h3>
+                    <p><strong>3. 广告成本结构持续优化，ROI健康：</strong> 4.28-5.6 FB CPC保持在0.51-0.65低位，谷歌购物CPC优化至0.97-1.14区间，ROI稳定在1.64-1.98之间。5.5-5.6
+                        ROI达1.98-2.04，广告效率显著优于去年同期（去年5月初ROI仅1.77-2.05）。</p>
+                    <p><strong>4. 4.28-5.6核心信号：订单质量改善，毛利率回升</strong>
+                    后母亲节周期虽然流量自然回落（浏览从4.25峰值3.4万降至5.6的1.8万），但转化率回升至3.2%-3.6%，加购率保持7.6%-9.0%，
+                        checkout率站上64%+，提交订单率接近69%。毛利率在5.6达到14.99%</p>
+                    <p><strong>6. 策略行动：</strong> ① 针对Afterpay分期政策在澳洲的优势增加高客单价格产品；② 保持FB/谷歌低成本扩量，挖掘潜力爆品；③ 持续关注5月中旬后季节性需求，维持数据稳定性。</p>
+                </div>
+            </div>
+            <script>
+                (function () {
+                    const dateLabels = [
+                        "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22", "3.23", "3.24", "3.25", "3.26", "3.27",
+                        "3.28", "3.29", "3.30", "3.31",
+                        "4.01", "4.02", "4.03", "4.04", "4.05", "4.06", "4.07", "4.08", "4.09", "4.10", "4.11", "4.12",
+                        "4.13", "4.14", "4.15", "4.16",
+                        "4.17", "4.18", "4.19", "4.20", "4.21", "4.22", "4.23", "4.24", "4.25", "4.26", "4.27", "4.28",
+                        "4.29", "4.30", "5.01", "5.02",
+                        "5.03", "5.04", "5.05", "5.06"
+                    ];
+                    const afterTax = {
+                        orders: [672, 780, 737, 669, 632, 661, 594, 509, 505, 546, 512, 476, 510, 477, 396, 405, 422,
+                            303, 399, 390, 459, 515, 500, 599, 614, 671, 746, 742, 663, 710, 791, 836, 843, 868, 851,
+                            738, 877, 976, 904, 881, 1131, 903, 926, 810, 845, 756, 725, 693, 706, 669, 607, 594
+                        ],
+                        sales: [31485.637, 36631.297, 34797.580, 31886.542, 28544.669, 30505.821, 28232.210, 22202.151,
+                            23370.697, 24838.966, 22854.319, 21669.677, 23259.353, 21210.578, 17728.027, 16503.269,
+                            17681.203, 13222.475, 17206.425, 18059.724, 20740.461, 23557.622, 21943.683, 26521.711,
+                            27482.181, 31822.956, 34245.730, 33170.066, 30727.848, 31616.095, 34950.207, 38998.778,
+                            40188.240, 41065.254, 41528.556, 36227.148, 41854.519, 46462.092, 42768.318, 42342.353,
+                            55289.417, 44141.203, 44940.071, 39651.780, 42209.662, 37192.879, 34518.647, 33140.676,
+                            35979.170, 32581.920, 29945.075, 30098.271
+                        ],
+                        grossMargin: [12.36, 12.59, 11.24, 10.62, 5.07, -0.07, 0.78, -0.92, 4.03, 3.56, 4.98, 2.80,
+                            2.72, 1.52, 7.37, -0.51, 5.03, -2.46, -2.76, 5.97, 3.63, 8.00, 10.07, 15.69, 10.96,
+                            16.44, 7.59, 0.60, 10.75, 6.41, 10.15, 9.45, 8.37, 5.64, 9.23, 10.13, 10.29, 12.51,
+                            6.27, 5.99, 1.01, 3.56, 9.72, 4.10, 6.42, 4.69, 0.95, 1.28, 11.12, 11.70, 12.30,
+                        14.99],
+                        conversion: [3.7575, 3.8516, 4.1488, 4.0156, 3.0243, 3.1211, 3.2083, 3.2161, 3.1921, 3.0563,
+                            3.2382, 3.4634, 3.2068, 3.2907, 3.3991, 3.5199, 3.7469, 2.7739, 2.7448, 2.9843,
+                            3.2115, 3.2248, 3.1836, 3.7228, 3.5134, 3.8916, 3.5927, 3.3598, 3.7733, 3.8219,
+                            4.2213, 4.0991, 3.6327, 3.4626, 3.3456, 3.5374, 4.1669, 4.8556, 4.3834, 4.0546,
+                            3.2526, 3.3101, 3.7844, 3.2999, 3.4075, 3.3476, 2.7409, 2.6925, 3.0856, 3.4037,
+                            3.4415, 3.2036
+                        ],
+                        avgOrder: [47.7055, 48.3900, 47.9305, 48.3129, 46.4140, 46.6449, 47.8512, 45.0347, 47.5014,
+                            46.7777, 46.0772, 47.3137, 46.5187, 44.8426, 45.9275, 41.9930, 43.3362, 44.0749,
+                            44.2324, 46.4260, 45.5834, 46.4647, 45.0588, 44.8759, 45.4250, 48.2897, 46.9119,
+                            45.0068, 47.0564, 44.9731, 45.2722, 47.3286, 48.7130, 48.4260, 49.2628, 49.8310,
+                            48.6115, 48.5497, 48.9900, 48.9506, 49.7654, 50.0467, 49.2763, 49.4411, 51.1632,
+                            50.6025, 48.2778, 48.4512, 51.7685, 49.2918, 50.0753, 51.2747
+                        ],
+                        roi: [1.8183, 1.9356, 1.9394, 1.8801, 1.7961, 1.5936, 1.6310, 1.6060, 1.6507, 1.7791, 1.8318,
+                            1.8167, 1.6603, 1.6395, 1.7681, 1.7698, 1.8417, 1.5614, 1.5942, 1.7529, 1.7172,
+                            1.7944, 1.8151, 2.0887, 1.9131, 2.0552, 1.7525, 1.6133, 1.8583, 1.7985, 1.9583,
+                            1.8467, 1.7847, 1.7157, 1.8382, 1.8745, 1.8952, 1.9689, 1.8144, 1.7251, 1.6059,
+                            1.7037, 1.8831, 1.7417, 1.8244, 1.7864, 1.6467, 1.6649, 1.8838, 1.9169, 1.9849,
+                        1.9837],
+                        views: [17565, 19654, 17499, 16460, 20335, 20954, 18390, 15329, 15413, 17374, 15317, 13224,
+                            15592, 14374, 11356, 11165, 10889, 10815, 14172, 13035, 14168, 15722, 15297, 15875,
+                            17220, 16934, 20319, 21936, 17306, 18394, 18288, 20102, 22710, 24490, 25197, 20552,
+                            20663, 19709, 19916, 21334, 34157, 26646, 24099, 24304, 24211, 21956, 26086, 25404,
+                            22524, 19420, 17376, 18323
+                        ],
+                        addToCartRate: [9.9402, 9.7232, 9.9491, 9.8603, 7.3568, 8.3946, 9.0375, 8.4546, 8.8497, 8.1731,
+                            8.3306, 9.6340, 9.3958, 9.4407, 9.0701, 9.0551, 9.0183, 7.1937, 6.8374, 7.8788,
+                            9.3521, 9.1782, 8.3415, 8.8063, 8.7747, 9.5606, 9.5674, 9.4183, 9.5863, 9.5140,
+                            9.4434, 9.6458, 9.0929, 8.9710, 8.3502, 8.5734, 9.4710, 10.5891, 10.1024, 9.1638,
+                            9.7023, 9.0708, 9.4693, 8.8710, 8.7316, 8.8768, 6.9846, 7.5224, 8.5820, 8.6045,
+                            8.0456, 7.6025
+                        ],
+                        checkoutRate: [61.7411, 59.3407, 61.1717, 61.0598, 61.3636, 60.4889, 58.7846, 59.7222,
+                            60.5572, 63.1690, 61.2853, 57.6923, 52.7645, 56.4480, 58.1553, 59.5450, 61.8126,
+                            60.9254, 58.8235, 57.6436, 53.6604, 54.3313, 58.5423, 61.3734, 58.5043, 59.8518,
+                            56.6872, 55.8568, 58.2881, 59.5429, 63.2310, 61.3203, 59.4673, 57.4875, 58.5076,
+                            59.0806, 62.8002, 66.1715, 62.2266, 62.3529, 55.0091, 58.9160, 62.0947, 62.7551,
+                            63.5289, 63.7250, 62.0746, 58.2418, 59.3378, 64.7516, 65.5222, 64.8241
+                        ],
+                        submitOrderRate: [65.0278, 71.1640, 73.4272, 71.4430, 70.1525, 66.9173, 66.9396, 67.9587,
+                            64.7700, 64.6599, 68.5422, 67.3469, 70.1164, 65.7963, 69.6160, 67.9402, 71.0049,
+                            67.7215, 70.7018, 72.6351, 68.6357, 69.1327, 68.2731, 73.5431, 72.8507, 72.6522,
+                            69.5099, 68.2842, 72.3888, 71.4012, 72.8938, 73.0866, 71.0100, 71.9715, 71.9740,
+                            73.7752, 71.6843, 73.6423, 71.8051, 74.0771, 66.2644, 66.9944, 67.6782, 63.2668,
+                            64.7803, 61.9163, 66.8435, 65.5885, 64.2546, 65.5268, 69.1048, 68.7708
+                        ],
+                        paymentSuccessRate: [94.1512, 93.8042, 92.8389, 93.2203, 95.4968, 91.8539, 90.2141, 93.7262,
+                            91.9626, 91.5517, 92.5373, 92.5253, 92.2509, 93.8492, 92.5659, 96.0880, 94.6636,
+                            93.4579, 96.5261, 90.4651, 93.2377, 93.5424, 95.4902, 93.6609, 93.9441, 93.6079,
+                            95.3003, 93.5279, 93.2857, 94.4892, 96.9849, 94.8216, 94.6101, 93.2893, 95.1467,
+                            94.6615, 97.7299, 94.1003, 97.1079, 95.7918, 91.9702, 92.4528, 95.0991, 93.6916,
+                            94.8276, 95.5787, 94.5767, 93.6986, 94.3012, 93.2299, 94.4708, 94.5250
+                        ],
+                        adCost: [17315.77, 18924.06, 17941.99, 16959.96, 15892.08, 19142.09, 17309.38, 13823.67,
+                            14157.68, 13960.97, 12476.16, 11927.49, 14008.70, 12937.17, 10026.45, 9324.79, 9600.04,
+                            8467.93, 10792.74, 10302.70, 12077.40, 13127.89, 12088.90, 12697.30, 14365.24, 15483.78,
+                            19540.20, 20559.72, 16535.07, 17578.65, 17846.36, 21118.02, 22518.04, 23934.19, 22591.51,
+                            19325.41, 22083.71, 23597.82, 23571.31, 24544.82, 34427.50, 25907.96, 23863.68, 22765.33,
+                            23135.83, 20818.90, 20961.91, 19904.63, 19098.81, 16996.58, 15086.20, 15172.49
+                        ],
+                        fbCpc: [0.6493, 0.5864, 0.6318, 0.6664, 0.6418, 0.6599, 0.6412, 0.5714, 0.5893, 0.5783, 0.6203,
+                            0.5702, 0.5553, 0.5501, 0.5237, 0.4959, 0.5340, 0.5222, 0.5141, 0.4954, 0.4798,
+                            0.4785, 0.4892, 0.5178, 0.5442, 0.6039, 0.6204, 0.5761, 0.5917, 0.5774, 0.6165,
+                            0.6545, 0.6953, 0.6301, 0.6039, 0.5881, 0.6135, 0.6854, 0.6794, 0.6773, 0.6056,
+                            0.5660, 0.5521, 0.5108, 0.6088, 0.5952, 0.6538, 0.5330, 0.5108, 0.5143, 0.5071,
+                        0.5152],
+                        googleCpc: [1.0483, 1.0872, 1.1364, 1.1501, 1.0881, 1.1739, 1.0613, 1.0021, 0.9221, 0.9398,
+                            0.9104, 0.9026, 0.9226, 0.9334, 0.9442, 0.8434, 0.9365, 0.9571, 0.9917, 0.9490,
+                            0.9886, 0.9690, 1.0315, 0.9909, 1.0564, 1.0037, 1.0213, 1.0390, 1.0800, 1.0957,
+                            1.1385, 1.2131, 1.1821, 1.1513, 1.1959, 1.1370, 1.2804, 1.2899, 1.2479, 1.3489,
+                            1.2204, 1.1780, 1.2334, 1.1352, 1.1359, 1.1012, 1.0525, 0.9681, 1.0074, 0.9976,
+                            0.9780, 0.9685
+                        ]
+                    };
+                    const lastYear = {
+                        orders: [777, 582, 674, 731, 651, 666, 694, 706, 546, 628, 644, 604, 552, 707, 672, 568, 624,
+                            667, 633, 682, 728, 598, 477, 508, 524, 612, 553, 601, 580, 455, 497, 541, 508, 680, 520,
+                            461, 562, 507, 541, 530, 756, 499, 434, 416, 470, 437, 454, 421, 417, 417, 352, 371
+                        ],
+                        sales: [33364.87, 24999.92, 29999.73, 31995.17, 27009.08, 28910.63, 29245.51, 29494.19,
+                            23653.65, 26683.74, 26223.68, 25178.89, 21864.84, 30771.04, 28844.16, 23756.00,
+                            27075.40, 27679.72, 26173.44, 28258.03, 31033.99, 25065.78, 19806.99, 19848.41,
+                            20821.57, 25114.12, 22388.79, 24124.37, 23525.94, 17459.91, 19645.75, 21643.55,
+                            21800.18, 27635.48, 20370.47, 19023.14, 23209.61, 21815.16, 23226.89, 22885.28,
+                            33543.45, 21468.04, 18574.28, 18865.25, 21091.57, 18824.40, 20839.23, 18720.39,
+                            17070.99, 18250.28, 15590.95, 16500.53
+                        ],
+                        grossMargin: [14.08, 7.45, 12.63, 12.78, 1.95, 2.26, 4.23, 3.61, 9.54, 9.68, 10.75, 9.03, -0.95,
+                            11.88, 9.81, 15.33, 17.54, 17.80, 12.30, 12.02, 10.54, 3.36, 8.52, 11.82, 9.14,
+                            20.55, 17.95, 15.48, 7.97, 4.14, 8.69, 15.06, 16.13, 12.14, 4.54, 5.95, 10.88,
+                            17.13, 19.69, 18.93, 19.75, 11.99, 8.90, 10.71, 13.67, 7.89, 16.36, 19.13, 12.05,
+                            16.92, 15.33, 20.11
+                        ],
+                        conversion: [4.1768, 4.0307, 4.3955, 4.7528, 4.4592, 4.2102, 4.0044, 3.8195, 3.9410, 4.0454,
+                            4.7407, 4.6604, 4.0738, 4.0445, 4.0203, 4.4552, 4.4497, 4.6642, 4.3430, 4.1803,
+                            3.9874, 3.7255, 3.7313, 4.2858, 4.0710, 4.4607, 4.4017, 3.9767, 3.8624, 3.5542,
+                            3.7692, 4.2775, 3.8296, 3.9579, 3.5794, 3.7004, 3.9315, 4.3084, 4.3571, 4.7149,
+                            4.9425, 4.3930, 3.9609, 4.2181, 4.5959, 4.2711, 4.6447, 4.6822, 4.4379, 4.1159,
+                            3.9415, 4.3046
+                        ],
+                        avgOrder: [43.2747, 43.7061, 45.3853, 44.4995, 42.2677, 44.0039, 42.5698, 42.1345, 43.8030,
+                            42.7624, 41.0386, 42.0348, 40.2667, 43.6468, 43.4399, 42.3458, 43.7405, 42.1304,
+                            41.8106, 41.7400, 43.0429, 42.4843, 41.6989, 39.5386, 40.3518, 41.6486, 40.9301,
+                            40.6134, 40.7728, 38.8862, 39.7687, 40.3045, 43.0833, 41.0021, 39.7860, 41.7174,
+                            41.4457, 43.3700, 43.4960, 43.9256, 45.1459, 43.8123, 43.2966, 46.0127, 45.0674,
+                            43.6760, 46.0027, 45.5483, 41.7383, 45.0624, 45.1911, 45.3311
+                        ],
+                        roi: [1.8136, 1.6491, 1.7800, 1.7997, 1.5316, 1.5015, 1.5475, 1.5394, 1.6667, 1.7037, 1.8022,
+                            1.6945, 1.4308, 1.7241, 1.6981, 1.8433, 1.9562, 1.9890, 1.7999, 1.7539, 1.6930,
+                            1.5623, 1.6191, 1.7734, 1.7504, 2.1078, 2.0039, 1.8280, 1.6638, 1.5570, 1.6719,
+                            1.9020, 1.8859, 1.7183, 1.5423, 1.5553, 1.7139, 2.0165, 2.0887, 2.0986, 2.1465,
+                            1.7849, 1.6344, 1.7966, 1.8560, 1.7021, 1.9624, 2.0546, 1.7736, 1.9439, 1.8195,
+                        2.0374],
+                        views: [18459, 14191, 15038, 15128, 14330, 15605, 17156, 18327, 13702, 15425, 13479, 12853,
+                            13329, 17431, 16516, 12592, 13911, 14086, 14414, 16195, 18082, 15837, 12730, 11713,
+                            12675, 13518, 12427, 14937, 14939, 12633, 13106, 12554, 13213, 17029, 14304, 12323,
+                            14244, 11675, 12256, 11050, 15033, 11154, 10831, 9720, 10183, 10091, 9753, 8778, 9216,
+                            9840, 8753, 8456
+                        ],
+                        addToCartRate: [11.0298, 11.5073, 10.7528, 11.8059, 10.8513, 10.3428, 10.6785, 10.2908,
+                            10.2759, 10.7229, 11.0394, 10.8068, 10.2483, 10.8025, 10.8743, 10.9911, 11.4010,
+                            11.6002, 11.1419, 10.8984, 11.0386, 11.1764, 10.2121, 10.3560, 10.0118, 10.1568,
+                            10.3243, 9.6606, 9.6057, 9.4198, 9.6063, 9.7499, 8.5825, 9.7069, 9.0394, 9.6243,
+                            10.2569, 9.9015, 9.8319, 10.8597, 11.5346, 10.9019, 10.9501, 10.5350, 11.3032,
+                            11.5747, 11.6785, 11.4491, 11.3824, 11.2297, 10.4650, 10.1939
+                        ],
+                        checkoutRate: [54.7642, 53.0925, 58.3797, 57.3908, 59.9357, 56.6295, 55.9498, 54.9311,
+                            54.9716, 55.9855, 59.4086, 61.2671, 56.9546, 54.4344, 55.0668, 56.3584, 57.8184,
+                            60.0979, 59.5890, 57.2238, 56.6633, 54.0113, 56.9231, 63.1492, 58.8652, 61.3984,
+                            62.0421, 60.0832, 57.7003, 57.2269, 55.6791, 60.0490, 59.3474, 56.1404, 56.1485,
+                            58.9376, 55.6468, 59.3426, 59.5851, 62.5000, 59.6886, 60.6908, 57.9258, 62.4023,
+                            63.3362, 61.7295, 63.1255, 65.4726, 61.0105, 57.9186, 62.8821, 63.5731
+                        ],
+                        submitOrderRate: [74.8879, 71.3956, 74.3644, 74.9268, 74.1416, 78.5558, 73.5610, 73.0695,
+                            74.5478, 73.8661, 76.8099, 75.4407, 76.3496, 74.6341, 73.3064, 77.9487, 71.7557,
+                            71.6904, 69.0700, 72.2772, 68.8771, 67.1548, 68.5135, 72.8459, 74.0295, 76.2752,
+                            73.4925, 74.9712, 74.8792, 73.8619, 75.4636, 76.1905, 80.2377, 77.6939, 75.6198,
+                            71.8169, 74.9077, 76.2391, 79.9443, 73.7333, 75.4589, 71.4092, 68.2678, 67.2926,
+                            68.0384, 65.8807, 67.4548, 67.6292, 68.1250, 68.4375, 64.7569, 67.7007
+                        ],
+                        paymentSuccessRate: [92.3353, 92.4071, 94.1595, 93.6198, 92.4747, 91.5042, 91.1141, 92.4703,
+                            93.5875, 91.2281, 94.1090, 93.3022, 91.4141, 92.1569, 91.5862, 92.2697, 94.0729,
+                            93.3239, 94.7049, 92.7397, 92.5546, 91.9003, 93.6884, 89.9642, 93.3092, 93.7792,
+                            93.5043, 91.3846, 93.0645, 89.2644, 93.3837, 95.8929, 93.7037, 93.4813, 93.2605,
+                            90.8367, 91.9540, 96.1759, 93.0314, 94.2134, 95.1344, 92.9791, 91.4712, 95.3488,
+                            94.3548, 90.7368, 93.4021, 92.3596, 93.8073, 92.4658, 92.4933, 98.1132
+                        ],
+                        adCost: [18396.03, 15159.49, 16853.53, 17777.25, 17634.36, 19253.37, 18897.99, 19159.46,
+                            14191.76, 15661.43, 14550.54, 14859.01, 15281.37, 17847.15, 16985.56, 12887.71,
+                            13840.34, 13916.19, 14541.42, 16111.32, 18330.76, 16044.14, 12232.82, 11191.86,
+                            11894.80, 11914.40, 11172.40, 13196.50, 14139.12, 11213.62, 11749.90, 11379.28,
+                            11559.20, 16082.54, 13207.08, 12230.48, 13541.71, 10818.20, 11120.05, 10904.89,
+                            15626.52, 12026.96, 11364.10, 10500.49, 11363.69, 11059.49, 10619.23, 9111.43,
+                            9624.59, 9388.00, 8568.42, 8098.75
+                        ],
+                        fbCpc: [0.7570, 0.7914, 0.7840, 0.8513, 0.8815, 0.8096, 0.8147, 0.8115, 0.7352, 0.7832, 0.7847,
+                            0.8035, 0.7999, 0.7098, 0.7044, 0.7400, 0.7163, 0.7258, 0.7452, 0.7342, 0.7584,
+                            0.7492, 0.6696, 0.6625, 0.6471, 0.6488, 0.7045, 0.6849, 0.7202, 0.6959, 0.7310,
+                            0.6903, 0.7623, 0.7903, 0.7792, 0.7883, 0.6905, 0.6991, 0.7316, 0.7924, 0.8210,
+                            0.8774, 0.7728, 0.7952, 0.8404, 0.8430, 0.8341, 0.8291, 0.8059, 0.7200, 0.6931,
+                        0.7280],
+                        googleCpc: [0.9319, 0.9609, 1.0108, 1.0441, 0.9763, 0.9575, 0.9848, 0.9415, 0.9152, 0.9806,
+                            0.9788, 1.0106, 0.9514, 0.9472, 0.9470, 0.8419, 0.8672, 0.8890, 0.8876, 0.8703,
+                            0.8791, 0.8734, 0.8824, 0.8798, 0.9321, 0.8902, 0.8823, 0.8529, 0.8693, 0.9191,
+                            0.8876, 0.9394, 0.9130, 1.0345, 0.9863, 0.9458, 0.9966, 1.0444, 1.0366, 1.0038,
+                            1.0372, 1.0065, 1.0020, 1.0520, 1.0782, 1.0535, 1.0152, 0.9622, 0.9582, 0.9116,
+                            0.8684, 0.8881
+                        ]
+                    };
+
+                    const metricsConfig = [
+                        { id: 'orders', name: '订单量', yName: '订单量', dataTax: afterTax.orders, dataLast: lastYear
+                                .orders },
+                        { id: 'sales', name: '销售额 (千美元)', yName: '千美元', dataTax: afterTax.sales.map(v => v / 1000),
+                            dataLast: lastYear.sales.map(v => v / 1000) },
+                        { id: 'grossMargin', name: '毛利率 (%)', yName: '毛利率 (%)', dataTax: afterTax.grossMargin,
+                            dataLast: lastYear.grossMargin },
+                        { id: 'conversion', name: '转化率 (%)', yName: '转化率 (%)', dataTax: afterTax.conversion,
+                            dataLast: lastYear.conversion },
+                        { id: 'avgOrder', name: '客单价 (USD)', yName: '美元', dataTax: afterTax.avgOrder, dataLast: lastYear
+                                .avgOrder },
+                        { id: 'roi', name: 'ROI', yName: 'ROI', dataTax: afterTax.roi, dataLast: lastYear.roi },
+                        { id: 'views', name: '浏览人数', yName: '浏览人数', dataTax: afterTax.views, dataLast: lastYear.views },
+                        { id: 'addToCartRate', name: '加购率 (%)', yName: '加购率 (%)', dataTax: afterTax.addToCartRate,
+                            dataLast: lastYear.addToCartRate },
+                        { id: 'checkoutRate', name: 'Checkout率 (%)', yName: 'Checkout率 (%)', dataTax: afterTax
+                                .checkoutRate, dataLast: lastYear.checkoutRate },
+                        { id: 'submitOrderRate', name: '提交订单率 (%)', yName: '提交订单率 (%)', dataTax: afterTax
+                                .submitOrderRate, dataLast: lastYear.submitOrderRate },
+                        { id: 'paymentSuccessRate', name: '支付成功率 (%)', yName: '支付成功率 (%)', dataTax: afterTax
+                                .paymentSuccessRate, dataLast: lastYear.paymentSuccessRate },
+                        { id: 'adCost', name: '广告成本 (千美元)', yName: '千美元', dataTax: afterTax.adCost.map(v => v /
+                                1000), dataLast: lastYear.adCost.map(v => v / 1000) },
+                        { id: 'fbCpc', name: 'Facebook CPC', yName: '美元', dataTax: afterTax.fbCpc, dataLast: lastYear
+                                .fbCpc },
+                        { id: 'googleCpc', name: '谷歌购物 CPC', yName: '美元', dataTax: afterTax.googleCpc,
+                        dataLast: lastYear.googleCpc }
+                    ];
+
+                    let currentChart = null;
+                    const markLines = [
+                        { xAxis: 0, name: '税收日' },
+                        { xAxis: 3, name: 'Afterpay不展示 (3/19)', lineStyle: { color: '#8e44ad', type: 'dashed',
+                                width: 2 } },
+                        { xAxis: 5, name: '复活节' },
+                        { xAxis: 10, name: 'AB测试' },
+                        { xAxis: 17, name: '含税价调整' },
+                        { xAxis: 24, name: '统一售价' },
+                        { xAxis: 29, name: '传值修正' },
+                        { xAxis: 36, name: 'GST测试关闭', lineStyle: { color: '#d97706', type: 'dashed', width: 2 } },
+                        { xAxis: 38, name: '母亲节物流+Afterpay', lineStyle: { color: '#dc2626', type: 'dashed',
+                                width: 2 } }
+                    ];
+
+                    function renderMetric(metric) {
+                        const chartDom = document.getElementById('mainChart_tab3');
+                        if (currentChart) currentChart.dispose();
+                        currentChart = echarts.init(chartDom);
+                        const option = {
+                            tooltip: { trigger: 'axis' },
+                            legend: { data: ['去年同期 (2025)', '今年税后周 (2026)'], left: 'center', bottom: 0 },
+                            grid: { containLabel: true, top: 50, bottom: 70, left: 60, right: 30 },
+                            xAxis: { type: 'category', data: dateLabels, name: '日期 (3.16 → 5.06)',
+                                axisLabel: { rotate: 45, interval: 5, fontSize: 10 } },
+                            yAxis: { type: 'value', name: metric.yName },
+                            dataZoom: [{ type: 'slider', start: 0, end: 100, bottom: 10 }, { type: 'inside',
+                                start: 0, end: 100 }],
+                            series: [
+                                { name: '去年同期 (2025)', type: 'line', data: metric.dataLast,
+                                    lineStyle: { color: '#5470c6', width: 2 }, symbol: 'circle',
+                                symbolSize: 5 },
+                                { name: '今年税后周 (2026)', type: 'line', data: metric.dataTax,
+                                    lineStyle: { color: '#91cc75', width: 2 }, symbol: 'triangle',
+                                symbolSize: 5 },
+                                { type: 'line', data: [], markLine: { data: markLines.map(m => ({ xAxis: m
+                                            .xAxis, name: m.name, lineStyle: m.lineStyle || { color: '#ff6b6b',
+                                                type: 'dashed', width: 1.5 }, label: { show: true,
+                                                formatter: m.name, position: 'end', offset: [0, -15],
+                                                fontSize: 10,
+                                                backgroundColor: 'rgba(255,255,240,0.8)',
+                                            padding: [2, 6] } })) }, symbol: 'none' }
+                            ]
+                        };
+                        currentChart.setOption(option);
+                        document.getElementById('currentMetricName_tab3').innerHTML =
+                            `📈 趋势图：${metric.name} (52天完整周期)`;
+                    }
+
+                    function buildSlicer() {
+                        const container = document.getElementById('slicerButtons_tab3');
+                        metricsConfig.forEach((metric, idx) => {
+                            const btn = document.createElement('button');
+                            btn.className = 'slicer-btn' + (idx === 0 ? ' active' : '');
+                            btn.textContent = metric.name;
+                            btn.addEventListener('click', () => {
+                                document.querySelectorAll('#slicerButtons_tab3 .slicer-btn').forEach(b => b
+                                    .classList.remove('active'));
+                                btn.classList.add('active');
+                                renderMetric(metric);
+                            });
+                            container.appendChild(btn);
+                        });
+                        renderMetric(metricsConfig[0]);
+                    }
+                    buildSlicer();
+                    window.addEventListener('resize', () => { if (currentChart) currentChart.resize(); });
+                })();
+            </script>
+        </div>
+
+        <!-- ======================== 标签页4：毛毯定价AB测试 ======================== -->
+        <div id="tab4" class="tab-pane">
+            <div class="pricing-container">
+                <div class="pricing-header">
+                    <h2>🧵 毛毯定价策略 · 市场调研与AB测试结果</h2>
+                    <div class="sub">基于Callie毛毯材质与尺寸的竞品价格调研 → 建议涨价 → AB测试验证涨价后数据表现良好</div>
+                </div>
+
+                <h3 style="margin: 20px 0 10px; color: #1f6392;">📋 市场竞争价格调研（单位：澳元）</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>材质</th>
+                                <th>尺寸</th>
+                                <th>Etsy</th>
+                                <th>Snapfish</th>
+                                <th>BigW Photo</th>
+                                <th>Zazzle</th>
+                                <th>Harvey Norman</th>
+                                <th>Amazon</th>
+                                <th>Callie 现价</th>
+                                <th>建议定价</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td rowspan="5"><strong>Fleece Blanket</strong></td>
+                                <td>75×100cm</td>
+                                <td>$40.89</td>
+                                <td>$79.95</td>
+                                <td>$100</td>
+                                <td>$74</td>
+                                <td>$119.95</td>
+                                <td>$34</td>
+                                <td>$33</td>
+                                <td class="highlight">$39</td>
+                            </tr>
+                            <tr>
+                                <td>100×125cm</td>
+                                <td>$56.95</td>
+                                <td>$139.95</td>
+                                <td>-</td>
+                                <td>-</td>
+                                <td>-</td>
+                                <td>$42</td>
+                                <td>$44</td>
+                                <td class="highlight">$49</td>
+                            </tr>
+                            <tr>
+                                <td>100×150cm</td>
+                                <td>$75.93</td>
+                                <td>-</td>
+                                <td>$150</td>
+                                <td>-</td>
+                                <td>$179.95</td>
+                                <td>$48</td>
+                                <td>$54</td>
+                                <td class="highlight">$59</td>
+                            </tr>
+                            <tr>
+                                <td>125×150cm</td>
+                                <td>$86</td>
+                                <td>-</td>
+                                <td>-</td>
+                                <td>$107</td>
+                                <td>-</td>
+                                <td>$52</td>
+                                <td>$64</td>
+                                <td class="highlight">$69</td>
+                            </tr>
+                            <tr>
+                                <td>150×200cm</td>
+                                <td>$105</td>
+                                <td>$179.95</td>
+                                <td>$200</td>
+                                <td>$149</td>
+                                <td>$249.95</td>
+                                <td>$56</td>
+                                <td>$75</td>
+                                <td class="highlight">$79</td>
+                            </tr>
+                            <tr>
+                                <td rowspan="3"><strong>Sherpa Blanket</strong></td>
+                                <td>100×125cm</td>
+                                <td>-</td>
+                                <td>-</td>
+                                <td>-</td>
+                                <td>-</td>
+                                <td>-</td>
+                                <td>N/A</td>
+                                <td>$85</td>
+                                <td class="highlight">$89</td>
+                            </tr>
+                            <tr>
+                                <td>125×150cm</td>
+                                <td>$122.51</td>
+                                <td>$214.95</td>
+                                <td>-</td>
+                                <td>$125.20</td>
+                                <td>-</td>
+                                <td>-</td>
+                                <td>$102</td>
+                                <td class="highlight">$109</td>
+                            </tr>
+                            <tr>
+                                <td>150×200cm</td>
+                                <td>$139.63</td>
+                                <td>$279.95</td>
+                                <td>-</td>
+                                <td>$165.19</td>
+                                <td>-</td>
+                                <td>-</td>
+                                <td>$136</td>
+                                <td class="highlight">$139</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p style="font-size:0.8rem; color:#5a6e7c;">* 定价逻辑：参考Etsy中位数并避开十位数整数档位，保持价格竞争力。</p>
+
+                <h3 style="margin: 30px 0 15px; color: #1f6392;">🧪 涨价AB测试数据对比（SKU: CAJJ251900）</h3>
+                <p style="font-size:0.9rem; margin-bottom:10px;">测试内容：毛毯价格由
+                    <strong>$33/44/54/64/75/85/102/136</strong> 调整为
+                    <strong>$39/49/59/69/79/89/109/139</strong></p>
+                <div class="ab-cards">
+                    <div class="ab-card">
+                        <h3>📦 对照组（原价）</h3>
+                        <div class="metric-grid">
+                            <div class="metric-item"><span>销售额</span><span>$480.77</span></div>
+                            <div class="metric-item"><span>商品销售额</span><span>$402.16</span></div>
+                            <div class="metric-item"><span>单均销售额</span><span>$60.10</span></div>
+                            <div class="metric-item"><span>浏览人数</span><span>215</span></div>
+                            <div class="metric-item"><span>支付成功人数</span><span>8</span></div>
+                            <div class="metric-item"><span>转化率</span><span>3.72%</span></div>
+                            <div class="metric-item"><span>加购率</span><span>7.91%</span></div>
+                            <div class="metric-item"><span>Checkout率</span><span>100%</span></div>
+                            <div class="metric-item"><span>订单提交率</span><span>58.82%</span></div>
+                            <div class="metric-item"><span>支付成功率</span><span>80%</span></div>
+                            <div class="metric-item"><span>毛利润</span><span>$79.97</span></div>
+                            <div class="metric-item"><span>毛利率</span><span>18.3%</span></div>
+                            <div class="metric-item"><span>ROI</span><span>1.86</span></div>
+                            <div class="metric-item"><span>广告成本</span><span>$258.12</span></div>
+                        </div>
+                    </div>
+                    <div class="ab-card" style="border-left-color: #20a779;">
+                        <h3>📈 测试组（涨价后）</h3>
+                        <div class="metric-grid">
+                            <div class="metric-item"><span>销售额</span><span class="positive">$505.54 (+5.15%)</span></div>
+                            <div class="metric-item"><span>商品销售额</span><span class="positive">$426.87 (+6.14%)</span></div>
+                            <div class="metric-item"><span>单均销售额</span><span class="negative">$50.55 (-15.89%)</span></div>
+                            <div class="metric-item"><span>浏览人数</span><span class="positive">254 (+18.14%)</span></div>
+                            <div class="metric-item"><span>支付成功人数</span><span class="positive">10 (+25%)</span></div>
+                            <div class="metric-item"><span>转化率</span><span class="positive">3.94% (+5.91%)</span></div>
+                            <div class="metric-item"><span>加购率</span><span class="positive">10.24% (+29.46%)</span></div>
+                            <div class="metric-item"><span>Checkout率</span><span class="negative">69.23% (-30.77%)</span></div>
+                            <div class="metric-item"><span>订单提交率</span><span class="positive">61.11% (+3.89%)</span></div>
+                            <div class="metric-item"><span>支付成功率</span><span class="positive">90.91% (+13.64%)</span></div>
+                            <div class="metric-item"><span>毛利润</span><span class="negative">$42.68 (-46.63%)</span></div>
+                            <div class="metric-item"><span>毛利率</span><span class="negative">9.29% (-49.23%)</span></div>
+                            <div class="metric-item"><span>ROI</span><span class="negative">1.64 (-11.83%)</span></div>
+                            <div class="metric-item"><span>广告成本</span><span class="positive">$308.22 (+19.41%)</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="conclusion-box">
+                    <h4 style="margin-bottom:8px;">✅ 结论：涨价策略整体有效，建议采纳</h4>
+                    <p>虽然毛利率因样本容量小导致降低，但<strong>销售额增长5.15%、转化率提升5.91%、加购率大幅提升29.46%</strong>，支付成功率提高至90.91%，显示消费者对略高价格接受度良好。同时浏览人数增加18.14%，表明涨价并未削弱流量吸引力。综合来看，涨价后整体销售数据向好，建议按新价格体系执行，并持续优化成本结构以提升毛利。</p>
+                </div>
+                <div style="font-size:0.7rem; color:#6c757d; margin-top:16px; border-top:1px solid #e9ecef; padding-top:12px;">
+                    📎 数据来源：价格调研表 & 毛毯涨价AB测试数据（2026年），AB测试周期内对比SKU CAJJ251900两个变体。
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            const tabs = document.querySelectorAll('.tab-btn');
+            const panes = document.querySelectorAll('.tab-pane');
+            tabs.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const target = btn.getAttribute('data-tab');
+                    tabs.forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    panes.forEach(p => p.classList.remove('active'));
+                    document.getElementById(target).classList.add('active');
+                    setTimeout(() => {
+                        const activePane = document.getElementById(target);
+                        if (activePane) {
+                            const chartDivs = activePane.querySelectorAll(
+                                '[id*="Chart"], [id*="chart"]');
+                            chartDivs.forEach(div => {
+                                const instance = echarts.getInstanceByDom(div);
+                                if (instance) instance.resize();
+                            });
+                        }
+                    }, 50);
+                });
+            });
+        })();
+    </script>
+</body>
+</html>

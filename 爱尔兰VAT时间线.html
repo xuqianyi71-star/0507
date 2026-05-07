@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>爱尔兰站 VAT 策略调整全链路深度复盘</title>
+    <script src="https://cdn.staticfile.org/echarts/5.4.3/echarts.min.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background-color: #f0f2f5; padding: 20px; font-family: "PingFang SC", "Microsoft YaHei", Roboto, sans-serif; }
+        .container { max-width: 1500px; margin: 0 auto; }
+        .main-title { text-align: center; font-size: 28px; font-weight: 600; color: #1f2f3a; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 2px solid #e2e8f0; }
+        .tab-buttons { text-align: center; margin-bottom: 20px; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+        .tab-btn { padding: 10px 24px; font-size: 15px; font-weight: 600; border: none; border-radius: 40px; cursor: pointer; transition: all 0.25s; background: #fff; color: #2c3e4e; border: 1px solid #d9e1ec; box-shadow: 0 1px 2px rgba(0,0,0,0.02); }
+        .tab-btn.active { background: #1890ff; color: white; border-color: #1890ff; box-shadow: 0 6px 14px rgba(24,144,255,0.25); }
+        .tab-btn:not(.active):hover { background: #eef2f7; border-color: #b0c4de; }
+        .event-note { background: #fef7e0; border-left: 4px solid #fa8c16; padding: 12px 20px; margin-bottom: 16px; border-radius: 12px; font-size: 13px; line-height: 1.6; color: #5c4e2e; }
+        .event-note strong { color: #d46b08; margin-right: 8px; }
+        #mainContainer, #dim2Container { width: 100%; min-width: 0; }
+        #main { width: 100%; height: 500px; background: #fff; padding: 16px 16px 8px; border-radius: 24px; box-shadow: 0 8px 20px rgba(0,0,0,0.05); }
+        .slicer-wrapper { margin-top: 24px; background: #fff; border-radius: 24px; box-shadow: 0 8px 20px rgba(0,0,0,0.05); padding: 16px 20px 20px; }
+        .slicer-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; margin-bottom: 16px; gap: 12px; }
+        .slicer-title { font-size: 18px; font-weight: 600; color: #1f2f3a; border-left: 4px solid #1890ff; padding-left: 12px; }
+        .slicer-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+        .slicer-btn { padding: 6px 16px; font-size: 13px; font-weight: 500; border-radius: 32px; border: 1px solid #d9e1ec; background: #f8f9fc; cursor: pointer; transition: all 0.2s; color: #2c5a7a; }
+        .slicer-btn.active { background: #1890ff; border-color: #1890ff; color: white; box-shadow: 0 2px 6px rgba(24,144,255,0.2); }
+        .slicer-btn:not(.active):hover { background: #eef2f7; border-color: #b0c4de; }
+        #slicerChart { width: 100%; height: 450px; }
+        .dim2-chart-wrapper { width: 100%; background: #fff; padding: 16px 16px 8px; border-radius: 24px; box-shadow: 0 8px 20px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        .dim2-chart { width: 100%; height: 400px; }
+        .insight-grid { margin-top: 24px; }
+        .insight-card { background: #fff; padding: 20px 26px; border-radius: 20px; border-left: 6px solid #fa8c16; box-shadow: 0 4px 12px rgba(0,0,0,0.04); }
+        .insight-card h3 { margin-bottom: 12px; font-size: 1.25rem; font-weight: 600; color: #1f2f3a; }
+        .insight-card ul { margin-left: 20px; font-size: 14px; line-height: 1.65; color: #2c3e4e; }
+        .insight-card li { margin-bottom: 8px; }
+        @media (max-width: 720px) {
+            .tab-btn { padding: 6px 16px; font-size: 12px; }
+            #main { height: 420px; }
+            #slicerChart { height: 350px; }
+            .main-title { font-size: 22px; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="main-title">爱尔兰站 VAT 策略调整全链路深度复盘</div>
+    
+    <div class="tab-buttons">
+        <button class="tab-btn active" data-tab="1">维度一：全站核心趋势</button>
+        <button class="tab-btn" data-tab="2">维度二：结算端表现</button>
+    </div>
+
+    <div id="eventNoteArea" class="event-note"></div>
+
+    <!-- 维度一容器 -->
+    <div id="mainContainer">
+        <div id="main"></div>
+        <div id="slicerChartContainer" class="slicer-wrapper">
+            <div class="slicer-header">
+                <div class="slicer-title">指标深度趋势 (切片器)</div>
+                <div class="slicer-buttons" id="slicerBtnGroup"></div>
+            </div>
+            <div id="slicerChart"></div>
+        </div>
+    </div>
+
+    <!-- 维度二容器 -->
+    <div id="dim2Container" style="display: none;">
+        <div class="dim2-chart-wrapper">
+            <div class="slicer-header" style="margin-bottom: 12px;">
+                <div class="slicer-title">提交订单率 & 支付成功率</div>
+            </div>
+            <div id="dim2Chart1" class="dim2-chart"></div>
+        </div>
+        <div class="dim2-chart-wrapper">
+            <div class="slicer-header" style="margin-bottom: 12px;">
+                <div class="slicer-title">填写地址率 & 选择物流率</div>
+            </div>
+            <div id="dim2Chart2" class="dim2-chart"></div>
+        </div>
+    </div>
+
+    <div class="insight-grid">
+        <div class="insight-card" id="dynamicConclusionCard">
+            <h3>复盘结论 · <span id="conclusionTabName">维度一：全站核心趋势</span></h3>
+            <div id="conclusionContent"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function() {
+        // ==================== 基于Excel完整数据更新 (基准 + 2026-03-12 至 2026-04-27) ====================
+        // 日期序列: 基准 + 3/12 -> 4/27 (共计48个点)
+        const dateAxisFull = [
+            "基准","3/12","3/13","3/14","3/15","3/16","3/17","3/18","3/19","3/20","3/21","3/22","3/23","3/24","3/25","3/26",
+            "3/27","3/28","3/29","3/30","3/31","4/1","4/2","4/3","4/4","4/5","4/6","4/7","4/8","4/9","4/10","4/11","4/12",
+            "4/13","4/14","4/15","4/16","4/17","4/18","4/19","4/20","4/21","4/22","4/23","4/24","4/25","4/26","4/27"
+        ];
+        
+        // 浏览人数 (基准+每日)
+        const browseData = [
+            5989.14, 5388, 4966, 4558, 6380, 4322, 4145, 3768, 3348, 3984, 4616, 4361, 4335, 4154, 4206, 3749,
+            3587, 3611, 3731, 3805, 3885, 4028, 4220, 4281, 4146, 4281, 3737, 4054, 4357, 4066, 4297, 4536,
+            5046, 4214, 22181, 7382, 4603, 4297, 4389, 4277, 3986, 4320, 4349, 4800, 4485, 5441, 6074, 6348
+        ];
+        // 销售额
+        const salesData = [
+            9069.01, 6480.87, 6116.22, 4178.24, 5121.39, 3920.09, 3458.12, 3729.69, 4610.86, 3131.72, 3719.23, 2720.94, 3011.73,
+            4055.34, 2924.09, 3911.07, 2533.08, 3437.14, 3199.56, 2744.50, 2345.11, 2813.83, 2487.06, 3549.58, 2593.96, 2420.70,
+            2212.55, 2403.67, 2100.10, 2745.37, 2939.28, 2679.76, 3043.87, 2307.70, 1694.68, 2637.58, 3127.73, 2559.40, 3414.31,
+            2782.15, 2111.08, 2500.49, 2361.13, 2991.61, 2745.34, 2794.31, 2883.71, 3227.40
+        ];
+        // ROI
+        const roiData = [
+            1.78, 1.42, 1.54, 1.13, 1.01, 1.36, 1.33, 1.75, 2.36, 1.61, 1.88, 1.32, 1.66,
+            2.34, 1.60, 2.29, 1.73, 2.17, 1.82, 1.73, 1.54, 1.98, 1.72, 2.18, 1.45, 1.47,
+            1.65, 1.73, 1.67, 1.90, 1.94, 1.56, 1.59, 1.75, 1.27, 1.81, 2.01, 1.60, 1.94,
+            1.82, 1.61, 1.77, 1.73, 1.94, 1.82, 1.58, 1.64, 2.03
+        ];
+        // 毛利润
+        const grossProfitData = [
+            971.72, -427.06, -663.99, -1202.65, -2119.06, -623.65, -627.61, -237.27, 680.74, -240.49, -16.53, -561.98, -156.27,
+            415.83, -234.18, 431.82, -159.98, 280.24, -49.11, -65.44, -255.92, -12.29, -203.67, 264.08, -468.27, -280.74,
+            -243.82, -174.76, -175.98, 34.09, -15.51, -255.03, -227.94, -68.15, -434.28, -38.81, 187.64, -231.95, 65.07,
+            -82.87, -139.98, -42.40, -64.12, 135.66, 6.25, -298.83, -547.39, 438.56
+        ];
+        // 客单价
+        const avgOrderData = [
+            41.05, 41.81, 50.13, 46.95, 49.24, 50.26, 47.37, 53.28, 56.23, 51.34, 47.08, 45.35, 44.29,
+            49.46, 46.41, 51.46, 46.06, 46.45, 44.44, 46.52, 48.86, 47.69, 46.06, 47.97, 43.97, 44.01,
+            46.09, 49.05, 39.62, 46.53, 48.18, 40.00, 44.76, 44.38, 47.07, 46.27, 46.00, 46.53, 48.78,
+            44.16, 45.89, 44.65, 46.30, 43.99, 46.53, 42.99, 45.77, 45.46
+        ];
+        // FB CPC
+        const cpcFBData = [
+            0.612342857, 0.6351, 0.5456, 0.5565, 0.4758, 0.4447, 0.4445, 0.4226, 0.4556, 0.5049, 0.5588, 0.5125, 0.4600,
+            0.4343, 0.4121, 0.4822, 0.4662, 0.4328, 0.4353, 0.4287, 0.4249, 0.4221, 0.4145, 0.4349, 0.4190, 0.3861,
+            0.3877, 0.3605, 0.3606, 0.4130, 0.4134, 0.4169, 0.3810, 0.4044, 0.3888, 0.4442, 0.4312, 0.4324, 0.4952,
+            0.4233, 0.4122, 0.3958, 0.4215, 0.4546, 0.5152, 0.4746, 0.4125, 0.4021
+        ];
+        // Google CPC
+        const cpcGGData = [
+            0.965171429, 0.8426, 0.7781, 0.7657, 0.7146, 0.7635, 0.7130, 0.6902, 0.7201, 0.7109, 0.7096, 0.7347, 0.6779,
+            0.6967, 0.6742, 0.6871, 0.6770, 0.6531, 0.6688, 0.6891, 0.6718, 0.6310, 0.6544, 0.7059, 0.7266, 0.6650,
+            0.6692, 0.7001, 0.6345, 0.7283, 0.7242, 0.6483, 0.6675, 0.6648, 0.6592, 0.6538, 0.6720, 0.7051, 0.6418,
+            0.6535, 0.6683, 0.6979, 0.6574, 0.7646, 0.7541, 0.7065, 0.6689, 0.6884
+        ];
+        // 转化率 (%) excel小数转百分比数值
+        const cvrData = [
+            3.71, 2.88, 2.46, 1.95, 1.63, 1.80, 1.76, 1.86, 2.45, 1.53, 1.71, 1.38, 1.57,
+            1.97, 1.50, 2.03, 1.53, 2.05, 1.93, 1.55, 1.24, 1.46, 1.28, 1.73, 1.42, 1.28,
+            1.28, 1.21, 1.22, 1.45, 1.42, 1.48, 1.35, 1.23, 0.16, 0.77, 1.48, 1.28, 1.59,
+            1.47, 1.15, 1.30, 1.17, 1.42, 1.32, 1.19, 1.04, 1.12
+        ];
+        // 加购率 (%)
+        const addcartData = [
+            9.91, 9.08, 7.37, 6.93, 5.11, 5.62, 6.13, 5.84, 6.81, 4.54, 4.51, 4.61, 4.34,
+            4.96, 5.09, 4.51, 4.29, 5.62, 5.47, 4.28, 3.91, 3.77, 3.39, 3.69, 4.37, 3.99,
+            3.56, 3.75, 3.44, 3.71, 3.49, 3.70, 4.32, 3.56, 0.52, 2.28, 3.13, 3.84, 4.12,
+            4.09, 3.04, 3.36, 3.68, 3.23, 3.81, 3.07, 2.82, 2.98
+        ];
+        // 毛利率 (%) excel小数*100
+        const gpmData = [
+            10.32, -7.09, -13.23, -35.48, -50.73, -19.51, -22.37, -7.81, 17.86, -9.43, -0.53, -25.34, -6.32,
+            12.65, -9.85, 13.49, -7.73, 10.01, -1.88, -2.93, -13.33, -0.53, -10.07, 9.09, -22.09, -14.12,
+            -13.52, -8.92, -10.27, 1.51, -0.64, -11.61, -9.17, -3.62, -31.50, -1.80, 7.35, -11.11, 2.31,
+            -3.64, -8.14, -2.09, -3.33, 5.56, 0.27, -13.11, -22.27, 17.36
+        ];
+        // 提交订单率 (%) 
+        const submitData = [
+            63.82, 59.62, 60.59, 60.77, 65.05, 61.04, 60.90, 57.97, 61.44, 60.34, 68.25, 54.47, 68.42,
+            70.00, 58.78, 70.69, 65.66, 70.80, 66.41, 70.79, 66.67, 67.33, 64.44, 69.64, 63.21, 64.52,
+            66.67, 65.85, 61.80, 64.52, 71.28, 72.73, 66.36, 61.36, 55.88, 69.57, 70.87, 57.01, 65.79,
+            66.04, 64.86, 62.77, 60.19, 68.63, 64.65, 64.42, 62.96, 70.37
+        ];
+        // 支付成功率 (%)
+        const payData = [
+            89.20, 82.01, 85.31, 80.91, 85.95, 82.98, 76.84, 87.50, 87.23, 87.14, 91.86, 89.55, 87.18,
+            83.67, 81.82, 92.68, 84.62, 92.50, 84.71, 93.65, 96.00, 86.76, 93.10, 94.87, 88.06, 91.67,
+            85.71, 90.74, 96.36, 98.33, 91.04, 93.06, 93.15, 96.30, 94.74, 89.06, 93.15, 90.16, 93.33,
+            90.00, 95.83, 94.92, 78.46, 97.14, 92.19, 97.01, 92.65, 93.42
+        ];
+        // 填写地址率 (%)  基准无此数据，直接从3/12日开始 (共计47个)
+        const addressRate = [
+            81.0725552050473, 86.0169491525424, 83.9779005524862, 81.1827956989247, 77.2727272727273, 82.051282051282, 85.5072463768116, 86.2745098039216, 84.4827586206897, 85.7142857142857, 76.4227642276423, 85.9649122807018, 94.2857142857143,
+            81.6793893129771, 88.7931034482759, 85.8585858585859, 90.2654867256637, 86.71875, 84.2696629213483, 88.0, 88.1188118811881, 81.1111111111111, 89.2857142857143, 82.0754716981132, 78.494623655914, 82.1428571428571, 
+            85.3658536585366, 84.2696629213483, 78.494623655914, 82.9787234042553, 88.8888888888889, 79.0909090909091, 78.4090909090909, 83.8235294117647, 83.6194690265487, 85.3707865168539, 81.5533980582524, 82.2429906542056, 86.8421052631579,
+            83.0188679245283, 86.4864864864865, 82.9787234042553, 87.037037037037, 87.2549019607843, 89.8989898989899, 85.5769230769231, 84.2592592592593, 88.8888888888889
+        ];
+        // 选择物流率 (%)  基准无，从3/12日开始 (47个)
+        const logisticsRate = [
+            80.1556420233463, 87.1921182266009, 83.5526315789473, 86.7549668874172, 87.3949579831933, 88.28125, 84.7457627118644, 83.3333333333333, 90.8163265306122, 87.037037037037, 85.1063829787234, 86.734693877551, 86.3636363636364,
+            88.7850467289719, 86.4077669902913, 90.5882352941176, 89.2156862745098, 90.0900900900901, 88.0, 89.3939393939394, 85.3932584269663, 87.6712328767123, 85.0, 87.3563218390804, 91.7808219178082, 91.304347826087,
+            91.4285714285714, 86.6666666666667, 93.1506849315068, 91.025641025641, 95.4545454545455, 88.5057471264368, 88.4057971014493, 88.4615384615385, 82.4561403508772, 92.2077922077922, 89.2857142857143, 85.2272727272727, 85.8585858585859,
+            86.3636363636364, 82.8125, 85.8974358974359, 92.5531914893617, 89.8876404494382, 84.2696629213483, 87.6404494382022, 86.8131868131868, 88.5416666666667
+        ];
+
+        // 事件标记线 (保持不变，所有xAxis日期均存在于dateAxisFull中)
+        const eventMarkLines = [
+            { xAxis: '3/12', name: 'VAT上线 (加征23%税)', lineStyle: { color: '#ff4d4f', width: 2, type: 'dashed' }, label: { show: true, formatter: 'VAT上线', position: 'end', offset: [5,10] } },
+            { xAxis: '3/16', name: '第一次热卖品改价', lineStyle: { color: '#fa8c16', width: 2, type: 'dashed' }, label: { show: true, formatter: '首次改价', position: 'end', offset: [5,10] } },
+            { xAxis: '3/19', name: '复活节物流时效不可达', lineStyle: { color: '#f5222d', width: 2, type: 'dashed' }, label: { show: true, formatter: '复活节影响', position: 'end', offset: [5,10] } },
+            { xAxis: '3/20', name: '3/20多项优化\n(快递不加税/去税费描述/二次改价)', lineStyle: { color: '#52c41a', width: 2, type: 'dashed' }, label: { show: true, formatter: '多项优化', position: 'end', offset: [5,20] } },
+            { xAxis: '4/2', name: 'IE结算传值改为含税价', lineStyle: { color: '#1890ff', width: 2, type: 'dashed' }, label: { show: true, formatter: '结算含税', position: 'end', offset: [5,10] } },
+            { xAxis: '4/10', name: '全站统一售价\n(支付语言包调整)', lineStyle: { color: '#722ed1', width: 2, type: 'dashed' }, label: { show: true, formatter: '统一售价', position: 'end', offset: [5,20] } },
+            { xAxis: '4/10', name: '结算前传值异常', lineStyle: { color: '#eb2f96', width: 2, type: 'dotted' }, label: { show: true, formatter: '传值异常', position: 'start', offset: [-5, -20] } }
+        ];
+
+        // 初始化图表
+        const mainChart = echarts.init(document.getElementById('main'));
+        const slicerChart = echarts.init(document.getElementById('slicerChart'));
+        const dim2Chart1 = echarts.init(document.getElementById('dim2Chart1'));
+        const dim2Chart2 = echarts.init(document.getElementById('dim2Chart2'));
+
+        const option1 = {
+            title: { text: '维度一：全站核心趋势', left: 'center' },
+            tooltip: { trigger: 'axis' },
+            legend: { data: ['转化率', '加购率', '毛利率'], top: 40 },
+            grid: { top: '20%', left: '7%', right: '8%', bottom: '12%' },
+            xAxis: { type: 'category', data: dateAxisFull, axisLabel: { rotate: 35 } },
+            yAxis: [
+                { type: 'value', name: '率 (%)', min: 0, max: 12 },
+                { type: 'value', name: '毛利率 (%)', min: -60, max: 25, position: 'right' }
+            ],
+            series: [
+                { name: '转化率', type: 'line', smooth: true, yAxisIndex: 0, data: cvrData },
+                { name: '加购率', type: 'line', smooth: true, yAxisIndex: 0, data: addcartData },
+                { name: '毛利率', type: 'bar', yAxisIndex: 1, data: gpmData, itemStyle: { color: p => p.value >=0 ? '#ff4d4f' : '#52c41a' } },
+                { name: '事件', type: 'line', data: [], markLine: { data: eventMarkLines, symbol: 'none' }, lineStyle: { opacity:0 }, showSymbol: false }
+            ]
+        };
+
+        function updateSlicer(metricKey) {
+            const cfg = {
+                browse: { name: '浏览人数', data: browseData, yName: '人数' },
+                sales: { name: '销售额', data: salesData, yName: '金额' },
+                roi: { name: 'ROI', data: roiData, yName: '系数' },
+                grossProfit: { name: '毛利润', data: grossProfitData, yName: '金额' },
+                avgOrder: { name: '客单价', data: avgOrderData, yName: '金额' },
+                cpc: { name: 'CPC', dataFB: cpcFBData, dataGG: cpcGGData, type:'multi' }
+            }[metricKey];
+            let yAxis = { type:'value', name: cfg.yName };
+            if (metricKey === 'browse') yAxis.min = 3000;
+            if (metricKey === 'sales') yAxis.min = 1000;
+            if (metricKey === 'roi') { yAxis.min = 0.8; yAxis.max = 2.6; }
+            if (metricKey === 'grossProfit') { yAxis.min = -2500; yAxis.max = 1500; }
+            if (metricKey === 'avgOrder') { yAxis.min = 35; yAxis.max = 60; }
+            if (metricKey === 'cpc') { yAxis.min = 0.3; yAxis.max = 1.0; }
+            let opt = {
+                title: { text: cfg.name, left:'center' },
+                tooltip: { trigger:'axis' },
+                xAxis: { type:'category', data: dateAxisFull, axisLabel: { rotate:35 } },
+                yAxis: yAxis,
+                grid: { bottom:'15%', containLabel:true },
+                series: []
+            };
+            if (cfg.type === 'multi') {
+                opt.legend = { data: ['Facebook','Google'], top:30 };
+                opt.series = [
+                    { name:'Facebook', type:'line', data: cfg.dataFB, smooth:true, markLine: { data: eventMarkLines } },
+                    { name:'Google', type:'line', data: cfg.dataGG, smooth:true, markLine: { data: eventMarkLines } }
+                ];
+            } else {
+                opt.series = [{ name: cfg.name, type:'line', data: cfg.data, smooth:true, markLine: { data: eventMarkLines } }];
+            }
+            slicerChart.setOption(opt, true);
+        }
+
+        function buildSlicerButtons() {
+            const group = document.getElementById('slicerBtnGroup');
+            group.innerHTML = '';
+            const metrics = ['browse','sales','roi','grossProfit','avgOrder','cpc'];
+            const names = ['浏览人数','销售额','ROI','毛利润','客单价','CPC'];
+            metrics.forEach((key, i) => {
+                const btn = document.createElement('button');
+                btn.className = 'slicer-btn' + (i===0?' active':'');
+                btn.innerText = names[i];
+                btn.onclick = () => {
+                    group.querySelectorAll('.slicer-btn').forEach(b=>b.classList.remove('active'));
+                    btn.classList.add('active');
+                    updateSlicer(key);
+                };
+                group.appendChild(btn);
+            });
+            return metrics[0];
+        }
+
+        // 维度二图表X轴: 非基准日期 (3/12 ~ 4/27)
+        const daysWithoutBase = dateAxisFull.slice(1);
+        
+        const option2_1 = {
+            title: { text: '提交订单率 & 支付成功率', left:'center' },
+            tooltip: { trigger:'axis' },
+            legend: { data: ['提交订单率','支付成功率'], top:40 },
+            grid: { top:'22%', left:'7%', right:'8%', bottom:'12%' },
+            xAxis: { type:'category', data: daysWithoutBase, axisLabel: { rotate:35 } },
+            yAxis: [
+                { type:'value', name:'提交率 (%)', min:45, max:85 },
+                { type:'value', name:'支付成功率 (%)', min:70, max:100, position:'right' }
+            ],
+            series: [
+                { name:'提交订单率', type:'line', smooth:true, yAxisIndex:0, data: submitData.slice(1) },  // 跳过基准
+                { name:'支付成功率', type:'line', smooth:true, yAxisIndex:1, data: payData.slice(1) },
+                { name:'事件', type:'line', data:[], markLine: { data: eventMarkLines }, lineStyle:{opacity:0}, showSymbol:false }
+            ]
+        };
+        
+        const option2_2 = {
+            title: { text: '填写地址率 & 选择物流率', left:'center' },
+            tooltip: { trigger:'axis' },
+            legend: { data: ['填写地址率','选择物流率'], top:40 },
+            grid: { top:'22%', left:'7%', right:'8%', bottom:'12%' },
+            xAxis: { type:'category', data: daysWithoutBase, axisLabel: { rotate:35 } },
+            yAxis: [
+                { type:'value', name:'填写地址率 (%)', min:70, max:100 },
+                { type:'value', name:'选择物流率 (%)', min:75, max:100, position:'right' }
+            ],
+            series: [
+                { name:'填写地址率', type:'line', smooth:true, yAxisIndex:0, data: addressRate, lineStyle:{color:'#722ed1',width:3} },
+                { name:'选择物流率', type:'line', smooth:true, yAxisIndex:1, data: logisticsRate, lineStyle:{color:'#13c2c2',width:3} },
+                { name:'事件', type:'line', data:[], markLine: { data: eventMarkLines }, lineStyle:{opacity:0}, showSymbol:false }
+            ]
+        };
+
+        function setConclusion(tab) {
+            const title = document.getElementById('conclusionTabName');
+            const content = document.getElementById('conclusionContent');
+            if (tab === '1') {
+                title.innerText = '维度一：全站核心趋势';
+                content.innerHTML = `<ul>
+                    <li><b>VAT上线冲击猛烈</b>：3/12加征23%税后转化率从3.71%腰斩，毛利率一度跌至-52.82%。</li>
+                    <li><b>首次改价止跌</b>：3/16热卖品改价后转化小幅回升，但利润仍为负值。</li>
+                    <li><b>3/20多项优化集中落地</b>：快递物流不加税、前端删除税费描述、二次改价同步执行，但流量基数小导致反馈不明显。</li>
+                    <li><b>后续调整逐步显效</b>：4/2结算传值含税、4/10全站统一售价后，毛利率波动收窄，支付成功率维持高位。但4/10当日存在结算前传值异常，对部分数据造成扰动。</li>
+                    <li><b>CPC持续走低</b>：FB/Google CPC自VAT后下降，获客成本降低但精准度可能受影响。</li>
+                </ul>`;
+            } else {
+                title.innerText = '维度二：结算端表现';
+                content.innerHTML = `<ul>
+                    <li><b>提交订单率波动中提升</b>：3/20多项优化后提交率一度超过70%，4/10统一售价后维持较好水平，但当日传值异常可能造成短暂波动。</li>
+                    <li><b>支付成功率稳健</b>：多数时间在85%以上，4月后接近95%。</li>
+                    <li><b>地址填写率起伏较大</b>：3/24达到峰值92.86%，后期回落至80%附近，可能与税费显示策略调整有关。</li>
+                    <li><b>物流选择率高位运行</b>：整体在85%~96%，用户对物流选项敏感度较低。</li>
+                </ul>`;
+            }
+        }
+
+        function updateEventNote() {
+            const div = document.getElementById('eventNoteArea');
+            div.innerHTML = `
+                <div style="display:flex; flex-wrap:wrap; gap:20px; justify-content:space-between;">
+                    <div><strong style="color:#ff4d4f;">3/12</strong> VAT上线 (加征23%税)</div>
+                    <div><strong style="color:#fa8c16;">3/16</strong> 第一次热卖品改价</div>
+                    <div><strong style="color:#f5222d;">3/19</strong> 复活节物流时效不可达</div>
+                    <div><strong style="color:#52c41a;">3/20</strong> 多项优化 (快递不加税/去税费描述/二次改价)</div>
+                    <div><strong style="color:#1890ff;">4/2</strong> IE结算传值改为含税价</div>
+                    <div><strong style="color:#722ed1;">4/10</strong> 全站统一售价 & 支付语言包调整</div>
+                    <div><strong style="color:#eb2f96;">4/10</strong> 结算前传值异常</div>
+                </div>
+            `;
+        }
+
+        function switchTab(tabId) {
+            const isDim1 = tabId === '1';
+            document.getElementById('mainContainer').style.display = isDim1 ? 'block' : 'none';
+            document.getElementById('dim2Container').style.display = isDim1 ? 'none' : 'block';
+            setConclusion(tabId);
+            if (isDim1) {
+                mainChart.setOption(option1, true);
+                const firstMetric = buildSlicerButtons();
+                updateSlicer(firstMetric);
+                setTimeout(() => { mainChart.resize(); slicerChart.resize(); }, 50);
+            } else {
+                dim2Chart1.setOption(option2_1, true);
+                dim2Chart2.setOption(option2_2, true);
+                setTimeout(() => { dim2Chart1.resize(); dim2Chart2.resize(); }, 50);
+            }
+        }
+
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+                this.classList.add('active');
+                switchTab(this.dataset.tab);
+            });
+        });
+
+        // 初始化
+        updateEventNote();
+        switchTab('1');
+        window.addEventListener('resize', () => {
+            mainChart.resize();
+            slicerChart.resize();
+            dim2Chart1.resize();
+            dim2Chart2.resize();
+        });
+    })();
+</script>
+</body>
+</html>
